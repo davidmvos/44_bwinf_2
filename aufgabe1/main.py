@@ -59,6 +59,11 @@ class CardinalDirection:
     
     def __getitem__(self, index):
         return self.direction
+    
+    def __eq__(self, value):
+        if isinstance(self, value):
+            return self.direction == value.direction
+        return False
            
                
 class Connection:
@@ -72,23 +77,68 @@ class Connection:
     
     def __repr__(self):
         return f"Connection(direction={self.direction}, active={self.active})"
+    
+    def __hash__(self):
+        return hash((self.direction, self.active))
 
 
-class Node:
-    def __init__(self, n:Connection, e:Connection, s:Connection, w:Connection):
-        self.connection_n = n
-        self.connection_e = e
-        self.connection_s = s
-        self.connection_w = w
+class Tile:
+    def __init__(self, n: bool, e: bool, s: bool, w: bool):
+        self.connection_n = Connection(CardinalDirection.NORTH, n)
+        self.connection_e = Connection(CardinalDirection.EAST, e)
+        self.connection_s = Connection(CardinalDirection.SOUTH, s)
+        self.connection_w = Connection(CardinalDirection.WEST, w)
     
     def __getitem__(self, item:int):
         connections = [self.connection_n, self.connection_e, self.connection_s, self.connection_w]
         return connections[item]
     
     def __repr__(self) -> str:
-        return f"Node(n={self.connection_n}, e={self.connection_e}, s={self.connection_s}, w={self.connection_w})"
+        return f"Node(n={int(self.connection_n.active)}, e={int(self.connection_e.active)}, s={int(self.connection_s.active)}, w={int(self.connection_w.active)})"
     
+    def __hash__(self):
+        return hash((self.connection_n, self.connection_e, self.connection_s, self.connection_w))
+
     
+class Figure:
+    def __init__(self, tiles:np.array):
+        self.tiles = tiles
+    
+    @classmethod
+    def from_input_file(cls, lines:list[str], rows:int, cols:int):
+        
+        tiles = np.zeros(shape=(rows, cols), dtype=Tile)
+        
+        for r in range(rows):
+            for c in range(cols):
+                line_index = r * 2
+                column_index = c*2
+                
+                if line_index < len(lines) and  column_index < len(lines[line_index]):
+                    char = lines[line_index][column_index]
+                    
+                    if char == "o":
+                        n = r > 0 and lines[line_index - 1][column_index] == "|"
+                        e = c < cols -1 and column_index + 1 < len(lines[line_index]) and lines[line_index][column_index +1] == "-"
+                        s = r < rows - 1 and line_index + 1 < len(lines) and column_index < len(lines[line_index+1]) and lines[line_index + 1][column_index] == '|'
+                        w = c > 0 and lines[line_index][column_index - 1] == '-'
+                        
+                        node = Tile(n, e, s, w)
+                        
+                        
+                        tiles[r, c] = node
+                if tiles[r,c] == 0:
+                    tiles[r,c] = None
+        print(tiles)
+        
+        
+        return cls(tiles)
+                        
+                        
+                    
+
+
+
 def main(pFileName:str):
     read_and_parse_input_file(pFileName=pFileName)
 
@@ -97,31 +147,32 @@ def read_and_parse_input_file(pFileName:str):
     with open(os.path.join(os.getcwd(),"aufgabe1", "eingabe", f"{pFileName}.txt"), "r") as f:
         columns_a, rows_a  = [int(n) for n in f.readline().split(" ")[0:2]]
         
-        fig_a = [] 
+        fig_a_input = [] 
         for i in range(2*rows_a -1):
-            fig_a.append(f.readline()[0:2*columns_a-1] )
+            fig_a_input.append(f.readline()[0:2*columns_a-1] )
         f.readline()
         
         
         columns_b, rows_b  = [int(n) for n in f.readline().split(" ")[0:2]]
-        fig_b = [] 
+        fig_b_input = [] 
         for i in range(2*rows_b -1):
-            fig_b.append(f.readline()[0:2*columns_b-1])
+            fig_b_input.append(f.readline()[0:2*columns_b-1])
         f.close()
     
     print()
     
-    print("\n".join(fig_a))
+    print("\n".join(fig_a_input))
     print()
 
-    print("\n".join(fig_b))
+    print("\n".join(fig_b_input))
     print() 
     
-    print (fig_b)
+    fig_a = Figure.from_input_file(fig_a_input, rows_a, columns_a)
+    
     
         
         
 
 
 if __name__ == "__main__":
-    main("transform0n")
+    main("transform0y")
