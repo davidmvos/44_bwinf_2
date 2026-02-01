@@ -103,6 +103,48 @@ class Tile:
 class Figure:
     def __init__(self, tiles:np.array):
         self.tiles = tiles
+        
+    def getAdjaszenzMatrix(self) -> np.array:
+        rows, cols = self.tiles.shape
+        
+        valid_coords = []
+        coord_map = {}
+        idx = 0
+        
+        for r in range(rows):
+            for c in range(cols):
+                if self.tiles[r, c] is not None:
+                    valid_coords.append((r, c))
+                    coord_map[(r, c)] = idx
+                    idx += 1
+                    
+        num_nodes = len(valid_coords)
+        adj_matrix = np.zeros((num_nodes, num_nodes), dtype=int)
+        
+        for i, (r, c) in enumerate(valid_coords):
+            tile = self.tiles[r, c]
+            
+            if tile.connection_n.active:
+                neighbor = (r - 1, c)
+                if neighbor in coord_map:
+                    adj_matrix[i, coord_map[neighbor]] = 1
+            
+            if tile.connection_e.active:
+                neighbor = (r, c + 1)
+                if neighbor in coord_map:
+                    adj_matrix[i, coord_map[neighbor]] = 1
+            
+            if tile.connection_s.active:
+                neighbor = (r + 1, c)
+                if neighbor in coord_map:
+                    adj_matrix[i, coord_map[neighbor]] = 1
+            
+            if tile.connection_w.active:
+                neighbor = (r, c - 1)
+                if neighbor in coord_map:
+                    adj_matrix[i, coord_map[neighbor]] = 1
+                    
+        return adj_matrix
     
     @classmethod
     def from_input_file(cls, lines:list[str], rows:int, cols:int):
@@ -128,9 +170,7 @@ class Figure:
                         
                         tiles[r, c] = node
                 if tiles[r,c] == 0:
-                    tiles[r,c] = None
-        print(tiles)
-        
+                    tiles[r,c] = None        
         
         return cls(tiles)
                         
@@ -140,7 +180,10 @@ class Figure:
 
 
 def main(pFileName:str):
-    read_and_parse_input_file(pFileName=pFileName)
+    fig_a, fig_b = read_and_parse_input_file(pFileName=pFileName)
+    
+    print(fig_a.getAdjaszenzMatrix())
+    print(fig_b.getAdjaszenzMatrix())
 
 
 def read_and_parse_input_file(pFileName:str):
@@ -159,16 +202,18 @@ def read_and_parse_input_file(pFileName:str):
             fig_b_input.append(f.readline()[0:2*columns_b-1])
         f.close()
     
-    print()
+    """print()
     
     print("\n".join(fig_a_input))
     print()
 
     print("\n".join(fig_b_input))
-    print() 
+    print() """
     
     fig_a = Figure.from_input_file(fig_a_input, rows_a, columns_a)
+    fig_b = Figure.from_input_file(fig_b_input, rows_b, columns_b)
     
+    return (fig_a, fig_b)    
     
         
         
