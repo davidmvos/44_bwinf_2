@@ -165,12 +165,54 @@ class Graph:
         g:Graph = nx.from_numpy_array(self.matrix)
         
         labels = {}
+        # Relabel factory nodes to be 1-based
+        for i in range(len(self.matrix) - 2):
+            labels[i] = i + 1
+            
         labels[len(self.matrix[0])-2] = "S"
         labels[len(self.matrix[0])-1] = "T"
             
-        
         g = nx.relabel_nodes(g, labels, copy=False)
-        nx.draw_networkx(g)
+        
+        # Determine colors
+        node_colors = []
+        
+        # Get unique work steps to map to colors
+        unique_steps = sorted(list(set(self.factory_work_steps)))
+        step_to_color_idx = {step: i for i, step in enumerate(unique_steps)}
+        
+        # Use a colormap with distinct colors (e.g. Set3 or Pastel1)
+        # Fix deprecation warning: use matplotlib.colormaps['Set3'] if available or plt.cm.Set3
+        try:
+            import matplotlib
+            cmap = matplotlib.colormaps['Set3']
+        except (ImportError, AttributeError):
+            cmap = plt.cm.get_cmap('Set3')
+        
+        for node in g.nodes():
+            if node == "S" or node == "T":
+                node_colors.append('white')
+            else:
+                # node is an integer representing a factory index (1-based now)
+                try:
+                    # Adjust index back to 0-based for list access
+                    step = self.factory_work_steps[node - 1]
+                    # Map step index to a color from the colormap
+                    color_idx = step_to_color_idx[step] % 12 # Set3 has 12 colors
+                    node_colors.append(cmap(color_idx))
+                except (IndexError, KeyError):
+                    # Fallback if something is wrong with indices
+                    node_colors.append('lightgray')
+
+        # Use spring layout for consistent positioning
+        pos = nx.spring_layout(g)
+        
+        nx.draw_networkx(g, pos, node_color=node_colors, with_labels=True)
+        
+        # Draw edge labels
+        edge_labels = nx.get_edge_attributes(g, "weight")
+        nx.draw_networkx_edge_labels(g, pos, edge_labels=edge_labels)
+        
         plt.axis('equal')
         plt.show()
     
@@ -205,6 +247,7 @@ def main(pFileName:str):
     grph = read_and_parse_input_file(pFileName=pFileName)
     print(grph)
     print(grph.shortestPath())
+    grph.display()
     
 
 if __name__ == "__main__":
