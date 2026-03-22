@@ -35,9 +35,7 @@ class Graph:
     @classmethod
     def from_input_file(cls, factories:list, streets:list):
         num_factories = len(factories)
-        
-        
-        
+
         # Reihenfolge: Fabrik 0, Fabrik 1, Fabrik 2, ... Fabrik m, S, T
         matrix = np.zeros(shape=(num_factories+2, num_factories+2))
         
@@ -53,9 +51,6 @@ class Graph:
         
         for factory in factories:
             work_steps.append(int(factory[1]))
-            
-            
-            
 
         return cls(matrix, work_steps)
     
@@ -121,10 +116,11 @@ class Graph:
                     q.put((nd, v, new_index)) # TODO: Queue nach distance sortieren
 
         target_state = (t, m)
-        if target_state not in distance:
+        if target_state not in distance: # kommt bestenfalls nicht vor
+            print("Kein Pfad gefundne!")
             return float('inf'), []
         
-        # Rekonstruktion des Pfades durch rückwärtsgehen
+        # Rekonstruktion des Pfades 
         
         path = []
         cur = target_state
@@ -162,6 +158,9 @@ class Graph:
             return int(pName)-1
     
     def display(self):
+        """
+        Mithilfe von ChatGPT erstellt!
+        """
         g:Graph = nx.from_numpy_array(self.matrix)
         
         labels = {}
@@ -251,4 +250,4 @@ def main(pFileName:str):
     
 
 if __name__ == "__main__":
-    main("lieferung00")
+    main("lieferung01")
