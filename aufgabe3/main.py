@@ -56,15 +56,15 @@ class Graph:
     
     def shortestPath(self):
         matrixSize = len(self.matrix)
-        s = matrixSize -2
-        t = matrixSize -1
+        startNode = matrixSize -2
+        endNode = matrixSize -1
         
         sequence = list(set(sorted(self.factory_work_steps)))
         m = len(sequence)
         
         def get_next_index(v, current_index):
             """
-            Gibt den Zustand / fortschritt des nächsten Nodes an
+            Gibt den Zustand / fortschritt an, wenn das nächste Node betreten werden würde
             """
             if v < len(self.factory_work_steps) and current_index < m and self.factory_work_steps[v] == sequence[current_index]:
                 return current_index +1
@@ -74,9 +74,9 @@ class Graph:
         parent = {}
         
         # ( bisherige strecke , aktuelles node , fortschritt bzw zustand )
-        start_node = (0.0, s, 0)
+        start_node = (0.0, startNode, 0)
         
-        start_node_state = (s, 0)
+        start_node_state = (startNode, 0)
         distance[start_node_state] = 0.0
         
         
@@ -94,7 +94,7 @@ class Graph:
             if d > distance.get((node, progress), float("inf")):
                 continue
             
-            if node == t and progress == m:
+            if node == endNode and progress == m:
                 break
             
             for v in range(matrixSize): # iteriert durch alle knoten der adjaszenzmatrix
@@ -115,7 +115,7 @@ class Graph:
                     parent[state] = (node, progress)
                     q.put((nd, v, new_index)) # TODO: Queue nach distance sortieren
 
-        target_state = (t, m)
+        target_state = (endNode, m)
         if target_state not in distance: # kommt bestenfalls nicht vor
             print("Kein Pfad gefundne!")
             return float('inf'), []
@@ -127,13 +127,13 @@ class Graph:
         while cur != start_node_state:
             path.append(cur[0])
             cur = parent[cur]
-        path.append(s)
+        path.append(startNode)
         path.reverse()
         
         for i in range(len(path)):
-            if path[i] == s:
+            if path[i] == startNode:
                 path[i] = "S"
-            elif path[i] == t:
+            elif path[i] == endNode:
                 path[i] = "T"
             else:
                 path[i] = path[i] + 1
@@ -240,14 +240,20 @@ def read_and_parse_input_file(pFileName:str):
         f.close()
         
     grph = Graph.from_input_file(factories=factories, streets=streets)
-    return grph
+    return [grph, max_time]
 
 def main(pFileName:str):
-    grph = read_and_parse_input_file(pFileName=pFileName)
-    print(grph)
-    print(grph.shortestPath())
+    grph = read_and_parse_input_file(pFileName=pFileName)[0]
+    maxTime = int(read_and_parse_input_file(pFileName=pFileName)[1])
+    # print(grph)
+    shortestPath = grph.shortestPath()
+    print(shortestPath[1])
+    print("Im Zeitlimit machbar?" , float(shortestPath[0]) <= maxTime)
+    if not (float(shortestPath[0]) <= maxTime):
+        print("Zeitlimit: ", maxTime)
+        print("Benötigte Zeit: ", float(shortestPath[0]))
     grph.display()
     
 
 if __name__ == "__main__":
-    main("lieferung01")
+    main("lieferung04")
