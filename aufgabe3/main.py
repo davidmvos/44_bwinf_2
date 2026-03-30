@@ -3,6 +3,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 import networkx as nx
 
+import copy
+
 from queue import Queue
 
 from heapq import heappush, heappop
@@ -54,19 +56,28 @@ class Graph:
 
         return cls(matrix, work_steps)
     
-    def shortestPath(self):
+    def shortestPath(self, pWork_steps=None):
         matrixSize = len(self.matrix)
         startNode = matrixSize -2
         endNode = matrixSize -1
         
-        sequence = list(set(sorted(self.factory_work_steps)))
+        work_steps = None
+        
+        if pWork_steps == None:
+            work_steps = self.factory_work_steps
+        else: 
+            work_steps = pWork_steps
+        
+            
+        sequence = list(set(sorted(work_steps)))
+        
         m = len(sequence)
         
         def get_next_index(v, current_index):
             """
             Gibt den Zustand / fortschritt an, wenn das nächste Node betreten werden würde
             """
-            if v < len(self.factory_work_steps) and current_index < m and self.factory_work_steps[v] == sequence[current_index]:
+            if v < len(work_steps) and current_index < m and work_steps[v] == sequence[current_index]:
                 return current_index +1
             return current_index
         
@@ -140,7 +151,27 @@ class Graph:
 
         return distance[target_state], path
         
-    
+    def shortest_substitute(self, substitute_node:int):
+        node_idx = substitute_node -1
+        
+        old_node_work_step = self.factory_work_steps[node_idx] # Alter Arbeitsschritt der Fabrik
+        new_work_steps = []
+        # print(self.factory_work_steps)
+        for el in self.factory_work_steps:
+            if el < old_node_work_step:
+                new_work_steps.append(el)
+            else:
+                new_work_steps.append(el+1)
+        
+        new_work_steps[node_idx] = old_node_work_step
+        
+        
+        # print(self.factory_work_steps)
+        # print(new_work_steps)
+        # print(list(set(sorted(new_work_steps))))
+        
+        
+        return self.shortestPath(new_work_steps)
         
     def _normalizeNodeName(pName:str, pNumFactories:int) -> str:
         """
@@ -243,17 +274,25 @@ def read_and_parse_input_file(pFileName:str):
     return [grph, max_time]
 
 def main(pFileName:str):
-    grph = read_and_parse_input_file(pFileName=pFileName)[0]
+    grph : Graph = read_and_parse_input_file(pFileName=pFileName)[0]
     maxTime = int(read_and_parse_input_file(pFileName=pFileName)[1])
     # print(grph)
     shortestPath = grph.shortestPath()
     print(shortestPath[1])
-    print("Im Zeitlimit machbar?" , float(shortestPath[0]) <= maxTime)
+    
+    print("Grundsätzlich im Zeitlimit machbar?" , float(shortestPath[0]) <= maxTime)
     if not (float(shortestPath[0]) <= maxTime):
         print("Zeitlimit: ", maxTime)
         print("Benötigte Zeit: ", float(shortestPath[0]))
+    else :
+        for i in range(1, len(shortestPath[1])-1):
+            current_substitute_node = shortestPath[1][i]
+            sub = grph.shortest_substitute(current_substitute_node)
+            print(f"Ausfall von {current_substitute_node}:", f"Machbar: {float(sub[0]) <= maxTime}", sub[1])
+            
+            
     grph.display()
     
 
 if __name__ == "__main__":
-    main("lieferung04")
+    main("lieferung01")
