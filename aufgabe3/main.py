@@ -56,7 +56,7 @@ class Graph:
 
         return cls(matrix, work_steps)
     
-    def shortestPath(self, pWork_steps=None):
+    def shortestPath(self, pWork_steps=None, strike_node:int=None):
         matrixSize = len(self.matrix)
         startNode = matrixSize -2
         endNode = matrixSize -1
@@ -149,7 +149,7 @@ class Graph:
             else:
                 path[i] = path[i] + 1
 
-        return distance[target_state], path
+        return float(distance[target_state]), path, self.parse_path(path=path, work_steps=work_steps, strike_node=strike_node)
         
     def shortest_substitute(self, substitute_node:int):
         node_idx = substitute_node -1
@@ -171,7 +171,47 @@ class Graph:
         # print(list(set(sorted(new_work_steps))))
         
         
-        return self.shortestPath(new_work_steps)
+        return self.shortestPath(new_work_steps, strike_node=substitute_node)
+    
+    def parse_path(self, path, work_steps, strike_node=None):
+        """
+        Wandelt den Pfad in das vorgegeben Ausgabeformat um
+        
+        TODO: In shortestPath integrieren
+        """
+        
+        
+        visited_nodes = []
+        output = []
+        for n in path:
+            if n == "S" or n == "T":
+                output.append(n)
+                continue
+            else:
+                if n in visited_nodes:
+                    output.append(n)
+                else:
+                    if n != strike_node:
+                        output.append(f"[{n} {self.factory_work_steps[n-1]}]")
+                    else:
+                        output.append(n)
+                    visited_nodes.append(n)
+        if strike_node != None:
+            strike_node_visited = False
+            out2 = copy.deepcopy(output)
+            output = []
+            
+            for el in out2:
+                if el == strike_node:
+                    strike_node_visited = True
+                
+                if strike_node_visited:
+                    output.append(el)
+                        
+        
+        return " ".join([str(el) for el in output])
+        
+        
         
     def _normalizeNodeName(pName:str, pNumFactories:int) -> str:
         """
@@ -271,14 +311,14 @@ def read_and_parse_input_file(pFileName:str):
         f.close()
         
     grph = Graph.from_input_file(factories=factories, streets=streets)
-    return [grph, max_time]
+    return [grph, int(max_time)]
 
 def main(pFileName:str):
     grph : Graph = read_and_parse_input_file(pFileName=pFileName)[0]
     maxTime = int(read_and_parse_input_file(pFileName=pFileName)[1])
     # print(grph)
     shortestPath = grph.shortestPath()
-    print(shortestPath[1])
+    print(shortestPath[2])
     
     print("Grundsätzlich im Zeitlimit machbar?" , float(shortestPath[0]) <= maxTime)
     if not (float(shortestPath[0]) <= maxTime):
@@ -292,7 +332,41 @@ def main(pFileName:str):
             
             
     grph.display()
+
+def formatted_test(pFileName:str):
+    input_data = read_and_parse_input_file(pFileName=pFileName)
+    grph:Graph = input_data[0]
+    maxTime = int(input_data[1])
     
+    
+    base_solution = grph.shortestPath()
+    
+    if base_solution[0] > maxTime:
+        return ["UNMOEGLICH"]
+    
+    output = ["MOEGLICH", base_solution[0], "", str(int(base_solution[0])), base_solution[2]]
+        
+    permutation_solutions = []
+    
+    for substitute_node in base_solution[1][1:-1]: 
+        substitue_solution = grph.shortest_substitute(substitute_node=substitute_node)
+        
+        output.append(str(int(substitue_solution[0])))
+        output.append(substitue_solution[2])
+        
+        if substitue_solution[0] > output[1]: output[1] = substitue_solution[0]
+        
+        if substitue_solution[0] > maxTime:
+            return ["UNMOEGLICH"]
+        
+    
+    output.append("")
+    
+    output[1] = str(int(output[1]))
+    
+    return output
+        
 
 if __name__ == "__main__":
     main("lieferung09")
+    # print("\n".join(formatted_test("lieferung09")))
