@@ -148,13 +148,13 @@ class Graph:
                 path[i] = "T"
             else:
                 path[i] = path[i] + 1
-
-        return float(distance[target_state]), path, self.parse_path(path=path, work_steps=work_steps, strike_node=strike_node)
+        parsed_path = self.parse_path(path=path, work_steps=work_steps, strike_node=strike_node)
+        return float(distance[target_state]), path, parsed_path[0], parsed_path[1]
         
     def shortest_substitute(self, substitute_node:int):
         node_idx = substitute_node -1
         
-        old_node_work_step = self.factory_work_steps[node_idx] # Alter Arbeitsschritt der Fabrik
+        old_node_work_step = self.factory_work_steps[int(node_idx)] # Alter Arbeitsschritt der Fabrik
         new_work_steps = []
         # print(self.factory_work_steps)
         for el in self.factory_work_steps:
@@ -180,22 +180,37 @@ class Graph:
         TODO: In shortestPath integrieren
         """
         
+        sequence = list(set(sorted(work_steps)))
+        current_step = 0
         
         visited_nodes = []
         output = []
+        used_factory_nodes = []
+        strike_node_visited = False
+        
         for n in path:
             if n == "S" or n == "T":
                 output.append(n)
-                continue
             else:
-                if n in visited_nodes:
+                if n == strike_node:                   
                     output.append(n)
-                else:
-                    if n != strike_node:
-                        output.append(f"[{n} {self.factory_work_steps[n-1]}]")
-                    else:
+                    if work_steps[n-1] == current_step + 1 and not strike_node_visited:
+                        used_factory_nodes.append(n)
+                        current_step += 1
+                        strike_node_visited = True
+                else: 
+                    if work_steps[n-1] == current_step + 1:
+                        if not strike_node_visited: 
+                            output.append(f"[{n} {work_steps[n-1]}]")
+                        else: 
+                            output.append(f"[{n} {work_steps[n-1]-1}]")
+                        used_factory_nodes.append(n)
+                        current_step += 1
+                    else: 
                         output.append(n)
-                    visited_nodes.append(n)
+                        
+                visited_nodes.append(n)
+                
         if strike_node != None:
             strike_node_visited = False
             out2 = copy.deepcopy(output)
@@ -208,8 +223,8 @@ class Graph:
                 if strike_node_visited:
                     output.append(el)
                         
-        
-        return " ".join([str(el) for el in output])
+        #print(" ".join([str(el) for el in output]))
+        return " ".join([str(el) for el in output]), used_factory_nodes
         
         
         
@@ -289,7 +304,11 @@ class Graph:
     def __repr__(self):
         return str(self.matrix) + "\n " +str(self.factory_work_steps)
 
-
+def write_output_file(pFileName:str, pData:list[str]):
+    with open(os.path.join(os.getcwd(),"aufgabe3", "ausgabe", f"{pFileName}_out.txt"), "w") as f:
+        f.writelines("\n".join(pData))
+        f.close()
+        
 def read_and_parse_input_file(pFileName:str):
     with open(os.path.join(os.getcwd(),"aufgabe3", "eingabe", f"{pFileName}.txt"), "r") as f:
         max_time = f.readline()
@@ -327,8 +346,10 @@ def main(pFileName:str):
     else :
         for i in range(1, len(shortestPath[1])-1):
             current_substitute_node = shortestPath[1][i]
+            if type(current_substitute_node) == type(""): continue
             sub = grph.shortest_substitute(current_substitute_node)
-            print(f"Ausfall von {current_substitute_node}:", f"Machbar: {float(sub[0]) <= maxTime}", sub[1])
+            print(f"Ausfall von {current_substitute_node}:", f"Machbar: {float(sub[0]) <= maxTime}", f"In {int(sub[0])} Stunden")
+            print("Pfad:",  sub[2])
             
             
     grph.display()
@@ -348,15 +369,19 @@ def formatted_test(pFileName:str):
         
     permutation_solutions = []
     
-    for substitute_node in base_solution[1][1:-1]: 
-        substitue_solution = grph.shortest_substitute(substitute_node=substitute_node)
+    for substitute_node in base_solution[3]: 
         
-        output.append(str(int(substitue_solution[0])))
-        output.append(substitue_solution[2])
+        if type(substitute_node) == type(""): continue
+
+        substitute_solution = grph.shortest_substitute(substitute_node=substitute_node)
         
-        if substitue_solution[0] > output[1]: output[1] = substitue_solution[0]
+        output.append(str(int(substitute_solution[0])))
+
+        output.append(substitute_solution[2])
         
-        if substitue_solution[0] > maxTime:
+        if substitute_solution[0] > output[1]: output[1] = substitute_solution[0]
+        
+        if substitute_solution[0] > maxTime:
             return ["UNMOEGLICH"]
         
     
@@ -365,8 +390,18 @@ def formatted_test(pFileName:str):
     output[1] = str(int(output[1]))
     
     return output
-        
+
+def generate_all_examples():
+    for i in range(0, 10):
+        example_name = f"lieferung0{i}"
+        print("> Beispiel", example_name)
+        output_data = formatted_test(example_name)
+        print("\n".join(output_data))
+        write_output_file(example_name, output_data)
 
 if __name__ == "__main__":
-    main("lieferung09")
-    # print("\n".join(formatted_test("lieferung09")))
+    #main("lieferung00")
+    #output_data = formatted_test("lieferung00")
+    #print("\n".join(output_data))
+    # write_output_file("lieferung09", output_data)
+    generate_all_examples()
