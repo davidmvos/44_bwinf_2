@@ -1,0 +1,102 @@
+\documentclass[ngerman,11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{babel}
+
+\usepackage[]{fancyhdr}
+\usepackage { mathtools , amssymb , amsthm } % mathe zeugs
+\usepackage{algorithm}
+\usepackage[utf8]{inputenc}
+\usepackage[hidelinks]{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+
+
+
+
+\usepackage{textcomp}   % macht einige Unicode-Spaces renderbar
+
+% code style
+\lstset{
+	basicstyle=\ttfamily\small,
+	backgroundcolor=\color{gray!10},
+	frame=single,
+	numbers=left,
+	numberstyle=\tiny,
+	keywordstyle=\color{blue},
+	commentstyle=\color{gray},
+	stringstyle=\color{teal},
+	breaklines=true,
+	extendedchars=true,
+	tabsize=4,
+	keepspaces=true,        % <-- Das behebt dein Problem
+	showtabs=false,
+	literate=%
+	{ä}{{\"a}}1
+	{ö}{{\"o}}1
+	{ü}{{\"u}}1
+	{Ä}{{\"A}}1
+	{Ö}{{\"O}}1
+	{Ü}{{\"U}}1
+	{ß}{{\ss}}1
+}
+
+\newcommand{\teamid}{00129}
+
+\title{\textbf{\Huge{}BWINF 44.2: Aufgabe 3 - Lieferkette}}
+\author{\LARGE Team-ID: \LARGE\teamid \\\\
+	\LARGE Team-Name: \LARGE David Vos \\\\}
+	
+\date{\today}
+
+
+\pagestyle{fancy}
+\fancyhead[L]{Team-ID: \teamid}
+\fancyhead[C]{}
+\fancyfoot[C]{\thepage}
+
+\begin{document}
+	\maketitle
+	
+	\newpage
+	\tableofcontents
+	
+	\newpage
+	
+	\section{Lösungsidee}
+	Für die Aufgabe muss ein Lieferplan für Raketenteile erstellt werden, und angegeben werden, ob eine Lieferung im Zeitlimit möglich sei.
+	Für die Straßenkarte werden Knoten angegeben, die mit Straßen verbunden sind. An jedem Knoten (außer dem Start- und Endknoten) kann ein Arbeitsschritt ausgeführt werden, vorausgesetzt, dass der vorherige Arbeitsschritt bereits ausgeführt wurde.
+	\\
+	Die Aufgabe legt eine Betrachtung des Straßennetzes als gewichteten, ungerichteten Graphen nahe. Dabei entsprechen die Werke (bzw. der Start und das Ziel) den Knoten und die Kanten den Straßen. 
+	\\
+	Dies würde eigentlich bedeuten, dass nun mit Dijkstras Algorithmus der kürzeste Weg zwischen S und T gefunden werden könnte. Da nun aber der Fortschritt der Herstellung der Rakete beachtet werden muss, kann man zu jedem Knoten den Fortschritt speichern (also Praktisch aus jedem Knoten einen Zustand, hier in der Form (Knoten-Nummer, Fortschritt), machen). Der Algorithmus wird also erst dann beendet, sobald T mit dem gegebenen benötigtem Fortschritt erreicht wurde.
+	\textbf{FIXME: ist das ein Automat?}
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=1\linewidth]{assets/Figure_2.jpg}
+		\caption{Unterschied zwischen Graph mit "'normalen"' Knoten und Zustandsgraph mit Zuständen statt "'normalen"' Knoten am Beispiel von lieferung00}%
+		\label{fig:example-lieferung00}%
+		\vspace{-0.5em}
+	\end{figure}
+	\subsection{Beispiel-Durchlauf}
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=1\linewidth]{assets/Figure_1.png}
+		\caption{Beispiel: lieferung01}%
+		\label{fig:example-lieferung01}%
+		\vspace{-0.5em}
+		\begin{center}
+			\begin{itemize}
+				\item \textcolor[HTML]{8dd3c7}{Pink:} Arbeitsschritt 1
+				\item \textcolor[HTML]{ffffb3}{Gelb:} Arbeitsschritt 2
+				\item \textcolor[HTML]{bebada}{Lila:} Arbeitsschritt 3
+			\end{itemize}
+		\end{center}
+	\end{figure}
+	Für jeden Knoten wird auch das Feld "'Fortschritt"' gespeichert. Im Beispiel lieferung01 startet der Startknoten, und dann wird für Knoten 1, 2, und 3 jeweils der Vorgänger als Zustand (S, 0) und der Fortschritt 1 gespeichert, weil ja der erste Arbeitsschritt ausgeführt wurde. Für den 1. Knoten wäre dann die Distanz 5, der Vorgänger-Zustand (S, 0) und der Fortschritt 1. Wird nun dieser Knoten 1 bearbeitet, so würde Knoten 2 nicht angepasst werden (weil sich weder der Fortschritt erhöhen, noch die Distanz verringern würde). Für Knoten 4 würde jedoch der Vorgänger (1, 1) und der Fortschritt 2 gespeichert werden, weil ja ein Arbeitsschritt ausgeführt werden würde. So geht es weiter, bis der Algorithmus bei T ist und T den Zustand 3 hätte.
+
+	\newpage
+	\section{Umsetzung}
+	
+	Der Graph wird eingelesen und in einer Adjazenzmatrix gespeichert, in welcher die letzten 2 Elemente immer S und T sind. Dann wird der Erste Zustand, welcher immer (S, 0) ist, der Warteschlange hinzugefügt. 
+	 
+\end{document}

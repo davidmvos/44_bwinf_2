@@ -400,8 +400,8 @@ def generate_all_examples():
         write_output_file(example_name, output_data)
 
 if __name__ == "__main__":
-    #main("lieferung00")
+    main("lieferung01")
     #output_data = formatted_test("lieferung00")
     #print("\n".join(output_data))
     # write_output_file("lieferung09", output_data)
-    generate_all_examples()
+    #generate_all_examples()
