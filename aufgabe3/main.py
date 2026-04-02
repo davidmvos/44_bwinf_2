@@ -5,10 +5,7 @@ import networkx as nx
 
 import copy
 
-from queue import Queue
-from collections import deque
-
-from heapq import heappush, heappop
+import heapq
 from typing import List, Tuple, Dict
 
 class Node:
@@ -94,11 +91,13 @@ class Graph:
         distance[start_node_state] = 0.0
         
         
-        q = Queue()
-        q.put(start_node)
+        q:list[tuple] = [start_node]
         
-        while q.qsize() > 0:
-            n = q.get()
+        heapq.heapify(q)
+        
+        
+        while len(q) > 0:
+            n = heapq.heappop(q)
             
             d = n[0]
             node = n[1]
@@ -127,7 +126,7 @@ class Graph:
                     
                     distance[state] = nd
                     parent[state] = (node, progress)
-                    q.put((nd, v, new_index)) # TODO: Queue nach distance sortieren
+                    heapq.heappush(q, (nd, v, new_index))
 
         target_state = (endNode, m)
         if target_state not in distance: # kommt bestenfalls nicht vor
@@ -406,8 +405,8 @@ def generate_all_examples():
         write_output_file(example_name, output_data)
 
 if __name__ == "__main__":
-    main("lieferung03")
+    main("lieferung02")
     output_data = formatted_test("lieferung02")
     print("\n".join(output_data))
-    # write_output_file("lieferung09", output_data)
+    write_output_file("lieferung02", output_data)
     #generate_all_examples()
