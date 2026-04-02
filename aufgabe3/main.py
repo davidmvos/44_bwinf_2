@@ -6,6 +6,7 @@ import networkx as nx
 import copy
 
 from queue import Queue
+from collections import deque
 
 from heapq import heappush, heappop
 from typing import List, Tuple, Dict
@@ -56,7 +57,7 @@ class Graph:
 
         return cls(matrix, work_steps)
     
-    def shortestPath(self, pWork_steps=None, strike_node:int=None):
+    def shortestPath(self, pWork_steps=None, strike_node:int=None, disabled_nodes:list[int]=[]):
         matrixSize = len(self.matrix)
         startNode = matrixSize -2
         endNode = matrixSize -1
@@ -77,6 +78,8 @@ class Graph:
             """
             Gibt den Zustand / fortschritt an, wenn das nächste Node betreten werden würde
             """
+            if v in disabled_nodes:
+                return current_index
             if v < len(work_steps) and current_index < m and work_steps[v] == sequence[current_index]:
                 return current_index +1
             return current_index
@@ -148,10 +151,10 @@ class Graph:
                 path[i] = "T"
             else:
                 path[i] = path[i] + 1
-        parsed_path = self.parse_path(path=path, work_steps=work_steps, strike_node=strike_node)
+        parsed_path = self.parse_path(path=path, work_steps=work_steps, strike_node=strike_node, disabled_nodes=disabled_nodes)
         return float(distance[target_state]), path, parsed_path[0], parsed_path[1]
         
-    def shortest_substitute(self, substitute_node:int):
+    def shortest_substitute(self, substitute_node:int, disabled_nodes:list[int]=[]):
         node_idx = substitute_node -1
         
         old_node_work_step = self.factory_work_steps[int(node_idx)] # Alter Arbeitsschritt der Fabrik
@@ -173,7 +176,7 @@ class Graph:
         
         return self.shortestPath(new_work_steps, strike_node=substitute_node)
     
-    def parse_path(self, path, work_steps, strike_node=None):
+    def parse_path(self, path, work_steps, strike_node=None, disabled_nodes:list[int]=[]):
         """
         Wandelt den Pfad in das vorgegeben Ausgabeformat um
         
@@ -199,6 +202,9 @@ class Graph:
                         current_step += 1
                         strike_node_visited = True
                 else: 
+                    if n in disabled_nodes:
+                        output.append(n)
+                        continue
                     if work_steps[n-1] == current_step + 1:
                         if not strike_node_visited: 
                             output.append(f"[{n} {work_steps[n-1]}]")
@@ -400,8 +406,8 @@ def generate_all_examples():
         write_output_file(example_name, output_data)
 
 if __name__ == "__main__":
-    main("lieferung01")
-    #output_data = formatted_test("lieferung00")
-    #print("\n".join(output_data))
+    main("lieferung03")
+    output_data = formatted_test("lieferung02")
+    print("\n".join(output_data))
     # write_output_file("lieferung09", output_data)
     #generate_all_examples()
