@@ -396,13 +396,6 @@ def formatted_test(pFileName:str):
     
     return output
 
-def generate_all_examples():
-    for i in range(0, 10):
-        example_name = f"lieferung0{i}"
-        print("> Beispiel", example_name)
-        output_data = formatted_test(example_name)
-        print("\n".join(output_data))
-        write_output_file(example_name, output_data)
 
 if __name__ == "__main__":
     main("lieferung02")
