@@ -248,6 +248,40 @@ class Graph:
         else:
             return int(pName)-1
     
+    def calculate(self, max_time:int, display:bool=False):
+        """
+        Berechnet eine Lösung
+        """
+        disabled_nodes = []
+        running = True
+        
+        while running: 
+            print("Iteration 0")
+            base_solution = self.shortestPath(disabled_nodes=disabled_nodes)        
+            
+            all_subs_possible = True
+            if not (float(base_solution[0]) <= max_time):
+                return (False, [])
+
+            else :
+                for i in range(1, len(base_solution[1])-1):
+                    current_substitute_node = base_solution[1][i]
+                    if type(current_substitute_node) == type(""): continue
+                    sub = self.shortest_substitute(current_substitute_node, disabled_nodes=disabled_nodes)
+                    #print(f"Ausfall von {current_substitute_node}:", f"Machbar: {float(sub[0]) <= max_time}", f"In {int(sub[0])} Stunden")
+                    #print("Pfad:",  sub[2])
+                    
+                    if float(sub[0]) > max_time:
+                        all_subs_possible = False
+            
+            if all_subs_possible: 
+                return (True, disabled_nodes)
+            else:
+                disabled_nodes.append()
+                        
+                    
+                    
+    
     def display(self):
         """
         Mithilfe von ChatGPT erstellt!
@@ -340,6 +374,7 @@ def read_and_parse_input_file(pFileName:str):
 def main(pFileName:str):
     grph : Graph = read_and_parse_input_file(pFileName=pFileName)[0]
     maxTime = int(read_and_parse_input_file(pFileName=pFileName)[1])
+    """
     # print(grph)
     shortestPath = grph.shortestPath()
     print(shortestPath[2])
@@ -357,15 +392,19 @@ def main(pFileName:str):
             print("Pfad:",  sub[2])
             
             
+    grph.display()"""
+    
+    print(grph.calculate(max_time=maxTime))
     grph.display()
+    
 
-def formatted_test(pFileName:str):
+def formatted_test(pFileName:str, disabled_nodes:list=[]):
     input_data = read_and_parse_input_file(pFileName=pFileName)
     grph:Graph = input_data[0]
     maxTime = int(input_data[1])
     
     
-    base_solution = grph.shortestPath()
+    base_solution = grph.shortestPath(disabled_nodes=disabled_nodes)
     
     if base_solution[0] > maxTime:
         return ["UNMOEGLICH"]
@@ -378,7 +417,7 @@ def formatted_test(pFileName:str):
         
         if type(substitute_node) == type(""): continue
 
-        substitute_solution = grph.shortest_substitute(substitute_node=substitute_node)
+        substitute_solution = grph.shortest_substitute(substitute_node=substitute_node, disabled_nodes=disabled_nodes)
         
         output.append(str(int(substitute_solution[0])))
 
@@ -398,8 +437,8 @@ def formatted_test(pFileName:str):
 
 
 if __name__ == "__main__":
-    main("lieferung02")
-    output_data = formatted_test("lieferung02")
-    print("\n".join(output_data))
-    write_output_file("lieferung02", output_data)
+    main("lieferung03")
+    #output_data = formatted_test("lieferung02")
+    #print("\n".join(output_data))
+    #write_output_file("lieferung02", output_data)
     #generate_all_examples()
