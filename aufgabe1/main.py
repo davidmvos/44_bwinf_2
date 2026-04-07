@@ -45,71 +45,67 @@ class Plate(Tile):
         return "o"
     
 class Figure:
-    def __init__(self, tiles:np.array, bridges:list[int]|set[int]|tuple[int]):
+    def __init__(self, tiles:np.array, bridges:list[int]|set[int]|tuple[int], changed_plate:tuple=()):
         self.tiles = tiles
-        self.bridges = set(bridges)
+        self.bridges = list(bridges)
+        self.changed_plate = changed_plate
 
+    def _findBridge(c:tuple, tiles:np.array[Tile]):
+        x:Connection = tiles[c[1], c[0]]
+        if x.type == "-":
+            a = (c[0]+1, c[1])
+            b = (c[0]-1, c[1])
+        elif x.type == "|":
+            a = (c[0], c[1]+1)
+            b = (c[0], c[1]-1)
+        else: 
+            raise ValueError(c, "ist keine Verbindung!")
+        q = PriorityQueue()
+        q.put(a)
+        visited = []
+        while q.qsize() > 0:
+            v = q.get()
             
+            up, down, left, right = (None, None, None, None)
+            try:
+                if tiles[v[1]-1, v[0]].type == "|":
+                    if tiles[v[1]-1, v[0]].id != x.id:
+                        up = (v[0], v[1]-2)
+            except IndexError:
+                up = None
+                
+            try:
+                if tiles[v[1]+1, v[0]].type == "|":
+                    if tiles[v[1]+1, v[0]].id != x.id:
+                        down = (v[0], v[1]+2)
+            except IndexError:
+                down = None
+                
+            try:
+                if tiles[v[1], v[0]-1].type == "-":
+                    if tiles[v[1], v[0]-1].id != x.id:
+                        left = (v[0]-2, v[1])
+            except IndexError:
+                left = None
+
+            try:
+                if tiles[v[1], v[0]+1].type == "-":
+                    if tiles[v[1], v[0]+1].id != x.id:
+                        right = (v[0]+2, v[1])
+            except IndexError:
+                right = None
+
+            visited.append(v)
+            for el in (up, down, left, right):
+                if el not in visited and el != None:
+                    q.put(el)
+                if el == b:
+                    return False
+                
+        return True
     
     @classmethod
     def from_input_file(cls, lines:list[str], rows:int, cols:int):
-        
-        
-        def find_bridge(c:tuple, tiles:np.array[Tile]) -> bool:     
-            x:Connection = tiles[c[1], c[0]]
-            if x.type == "-":
-                a = (c[0]+1, c[1])
-                b = (c[0]-1, c[1])
-            elif x.type == "|":
-                a = (c[0], c[1]+1)
-                b = (c[0], c[1]-1)
-            else: 
-                raise ValueError(c, "ist keine Verbindung!")
-            q = PriorityQueue()
-            q.put(a)
-            visited = []
-            while q.qsize() > 0:
-                v = q.get()
-                
-                up, down, left, right = (None, None, None, None)
-                try:
-                    if tiles[v[1]-1, v[0]].type == "|":
-                        if tiles[v[1]-1, v[0]].id != x.id:
-                            up = (v[0], v[1]-2)
-                except IndexError:
-                    up = None
-                    
-                try:
-                    if tiles[v[1]+1, v[0]].type == "|":
-                        if tiles[v[1]+1, v[0]].id != x.id:
-                            down = (v[0], v[1]+2)
-                except IndexError:
-                    down = None
-                    
-                try:
-                    if tiles[v[1], v[0]-1].type == "-":
-                        if tiles[v[1], v[0]-1].id != x.id:
-                            left = (v[0]-2, v[1])
-                except IndexError:
-                    left = None
-
-                try:
-                    if tiles[v[1], v[0]+1].type == "-":
-                        if tiles[v[1], v[0]+1].id != x.id:
-                            right = (v[0]+2, v[1])
-                except IndexError:
-                    right = None
-
-                visited.append(v)
-                for el in (up, down, left, right):
-                    if el not in visited and el != None:
-                        q.put(el)
-                    if el == b:
-                        return False
-                    
-            return True
-                
-            
         
         tiles = np.full((rows*2-1, cols*2-1), Tile() )
         bridges = []
@@ -135,25 +131,41 @@ class Figure:
                         id += 1
         
         for element in connections:
-            bridge = find_bridge(element, tiles)
+            bridge = Figure._findBridge(element, tiles)
             tiles[element[1], element[0]].is_bridge = bridge
-            bridges.append((element, tiles[element[1], element[0]]))
-                        
-                        
-                        
-                        
-        return cls(tiles=tiles, bridges=set(bridges))      
+            if bridge:
+                bridges.append((element, tiles[element[1], element[0]] ))
+        
+        bridges = sorted(bridges, key = lambda el: el[1].id)
+        
+        return cls(tiles=tiles, bridges=bridges)      
+    
+    @classmethod
+    def from_array(cls, arr:np.array, changed_plate:tuple=()):
+        
+        
+        tiles:np.array = Figure._normalize(copy.deepcopy(arr))
+    
+        bridges = []
+        for y in range(len(tiles)):
+            for x in range(len(tiles[y])):
+                if type(tiles[y, x]) == type(Connection("", "")) and tiles[y, x].is_bridge:
+                    bridges.append(((x, y), tiles[y, x]))
+        bridges = sorted(bridges, key = lambda el: el[1].id)
+        
+        return cls(tiles=tiles, bridges=bridges, changed_plate=changed_plate)
+    
                         
     def normalize(self) -> None:
         self.tiles:np.array = Figure._normalize(copy.deepcopy(self.tiles))
-        
+    
         self.bridges = []
-        
-        for element in copy.deepcopy(self.tiles).flatten():
-            if element.type == "|" or element.type == "-":
-                if element.is_bridge:
-                    self.bridges.append(element.id)
-        self.bridges:set = set(self.bridges)
+        for y in range(len(self.tiles)):
+            for x in range(len(self.tiles[y])):
+                if type(self.tiles[y, x]) == type(Connection("", "")) and self.tiles[y, x].is_bridge:
+                    self.bridges.append(((x, y), self.tiles[y, x]))
+        self.bridges = sorted(self.bridges, key = lambda el: el[1].id)
+               
         # FIXME: Nach dem normalisieren die koordinaten der Brücken neu berechnen!
     
     def _normalize(arr) -> np.array:
@@ -178,13 +190,9 @@ class Figure:
         while arr.shape[0] > 0 and slice_empty(arr[-1:, :]):
             arr = arr[:-1, :]
         
-        return arr
-            
-    def permutate(self):
-        pass
+        return arr 
     
-
-    def flipBridge(self, bridge:tuple, plate:tuple) -> np.array:
+    def flip(self, bridge:tuple, plate:tuple) -> np.array:
         
         bridge_element:Connection = self.tiles[bridge[1], bridge[0]]
         plate_element:Plate = self.tiles[plate[1], plate[0]]
@@ -277,13 +285,13 @@ class Figure:
                     flipped_tiles[y-dy, x] = element
                     
                     if tiles_copy[y-dy, x].type != "." and dy>0: # flip wird im original blockiert
-                        return False
+                        return copy.deepcopy(self.tiles)
 
                 else:
                     flipped_tiles[y, x-dx] = element
                     
                     if tiles_copy[y, x-dx].type != "." and dx>0: # flip wird im original blockiert
-                        return False
+                        return copy.deepcopy(self.tiles)
 
         
                     
@@ -306,16 +314,95 @@ class Figure:
         # print(flipped_tiles)
         # print(tiles_copy)
         return Figure._normalize(tiles_copy)
-          
+    
+    def flipBridge(self, bridge_id:int, connection:int=1) -> list[Figure]:
+        assert connection == 1 or connection == 0
+        for el in self.bridges:
+            if el[1].id == bridge_id:
+                bridge_coords:tuple = el[0]
+                bridge_element:Connection = el[1]
+                
+        if bridge_element.type == "-":
+            plate_a = (bridge_coords[0]-1, bridge_coords[1])
+            plate_b = (bridge_coords[0]+1, bridge_coords[1])
+        elif bridge_element.type == "|":
+            plate_a = (bridge_coords[0], bridge_coords[1]-1)
+            plate_b = (bridge_coords[0], bridge_coords[1]+1)
+        
+        flip_a = self.flip(bridge=bridge_coords, plate=plate_a)
+        flip_b = self.flip(bridge=bridge_coords, plate=plate_b)
+        
+        output = []
+        if connection == 0:
+            return Figure.from_array(flip_a, plate_a)
+        elif connection == 1:
+            return Figure.from_array(flip_b, plate_b)
+            
 
+    
+    def string_repr(self):
+        output = np.full(self.tiles.shape, "")
+        for y in range(len(self.tiles)):
+            for x in range(len(self.tiles[y])):
+                output[y][x] = self.tiles[y, x].type
+        
+        return output
+                
+
+class FigureGraph:
+    def __init__(self, base_figure:Figure, end_figure:Figure):
+        self.fig_a:Figure = base_figure
+        self.fig_a.normalize()
+        self.fig_a_bridges:list = [[el[1].id, el[1].type, False, False] for el in self.fig_a.bridges]
+        
+        self.fig_b = end_figure
+        self.fig_b.normalize()
+        
+        self.permutations:list[Figure] = [self.fig_a]
+            
+    def permutate(self):
+        n = len(self.fig_a_bridges)
+        x = [False] * n
+    
+        def gray_changed(step):
+            if step == 0:
+                return None
+            gray_current = step ^ (step >> 1)
+            gray_previous = (step - 1) ^ ((step - 1) >> 1)
+            changed = gray_current ^ gray_previous
+            return (changed & -changed).bit_length() - 1
+    
+        for i in range(1, 2* (2**n)):
+            idx = gray_changed(i)
+            # x[idx] = not x[idx]
+            
+            
+            if idx < len(self.fig_a_bridges):
+                self.fig_a_bridges[idx % len(self.fig_a_bridges)][2] = not self.fig_a_bridges[idx % len(self.fig_a_bridges)][2]
+                print(i)
+                self.permutations.append(self.permutations[len(self.permutations)-1].flipBridge(self.fig_a_bridges[idx % len(self.fig_a_bridges)][0], 0))
+            else:
+                self.fig_a_bridges[idx % len(self.fig_a_bridges)][3] = not self.fig_a_bridges[idx % len(self.fig_a_bridges)][3]
+                self.permutations.append(self.permutations[len(self.permutations)-1].flipBridge(self.fig_a_bridges[idx % len(self.fig_a_bridges)][0], 1))
+            #print(self.permutations_a[len(self.permutations_a)-1])
+            
+        
+        
+        print(self.permutations)
+            
+    
+        # if n:
+        #     x[n - 1] = not x[n - 1]
+        # print(x)
 
 
 def main(pFileName:str):
     fig_a, fig_b = read_and_parse_input_file(pFileName=pFileName)
-    fig_a.normalize()
+    #fig_a.normalize()
     #print(fig_a.tiles)
-    print(fig_a.flipBridge((4, 1), (4, 0)))
-    
+    #print(fig_a.flipBridge((4, 1), (4, 0)))
+    grph:FigureGraph = FigureGraph(fig_a, fig_b)
+    print(grph.permutate())
 
 
 
