@@ -3,6 +3,8 @@ import numpy as np
 
 from queue import PriorityQueue
 import copy
+from collections import deque
+
 
 class Tile:
     def __init__(self):
@@ -362,51 +364,66 @@ class FigureGraph:
         self.permutations:list[Figure] = [self.fig_a]
             
     def permutate(self):
-        n = len(self.fig_a_bridges)
-        x = [False] * n
-    
-        def gray_changed(step):
-            if step == 0:
-                return None
-            gray_current = step ^ (step >> 1)
-            gray_previous = (step - 1) ^ ((step - 1) >> 1)
-            changed = gray_current ^ gray_previous
-            return (changed & -changed).bit_length() - 1
-    
-        for i in range(1, 2* (2**n)):
-            idx = gray_changed(i)
-            # x[idx] = not x[idx]
-            
-            
-            if idx < len(self.fig_a_bridges):
-                self.fig_a_bridges[idx % len(self.fig_a_bridges)][2] = not self.fig_a_bridges[idx % len(self.fig_a_bridges)][2]
-                print(i)
-                self.permutations.append(self.permutations[len(self.permutations)-1].flipBridge(self.fig_a_bridges[idx % len(self.fig_a_bridges)][0], 0))
-            else:
-                self.fig_a_bridges[idx % len(self.fig_a_bridges)][3] = not self.fig_a_bridges[idx % len(self.fig_a_bridges)][3]
-                self.permutations.append(self.permutations[len(self.permutations)-1].flipBridge(self.fig_a_bridges[idx % len(self.fig_a_bridges)][0], 1))
-            #print(self.permutations_a[len(self.permutations_a)-1])
-            
-        
-        
-        print(self.permutations)
-            
-    
-        # if n:
-        #     x[n - 1] = not x[n - 1]
-        # print(x)
 
+        def figure_signature(fig: Figure) -> str:
+            # Geometrische Signatur ohne Bruecken-IDs.
+            repr_array = fig.string_repr()
+            return "\n".join(
+                "".join(str(cell) for cell in row.tolist())
+                for row in repr_array
+            )
+
+        start = self.fig_a
+        self.permutations = [start]
+
+        visited: set[str] = {figure_signature(start)}
+        frontier = deque([start])
+
+        while frontier:
+            current = frontier.popleft()
+
+            for _, bridge in current.bridges:
+                bridge_id = bridge.id
+
+                for connection in (0, 1):
+                    candidate = current.flipBridge(bridge_id=bridge_id, connection=connection)
+                    signature = figure_signature(candidate)
+
+                    if signature in visited:
+                        continue
+
+                    visited.add(signature)
+                    self.permutations.append(candidate)
+                    frontier.append(candidate)
+
+        return self.permutations
+
+    def can_reach_fig_b(self) -> bool:
+
+        def figure_signature(fig: Figure) -> str:
+            repr_array = fig.string_repr()
+            return "\n".join(
+                "".join(str(cell) for cell in row.tolist())
+                for row in repr_array
+            )
+
+        target_signature = figure_signature(self.fig_b)
+
+        for figure in self.permutate():
+            if figure_signature(figure) == target_signature:
+                return True
+
+        return False
 
 def main(pFileName:str):
     fig_a, fig_b = read_and_parse_input_file(pFileName=pFileName)
     #fig_a.normalize()
     #print(fig_a.tiles)
     
-    #grph:FigureGraph = FigureGraph(fig_a, fig_b)
+    grph:FigureGraph = FigureGraph(fig_a, fig_b)
     #print(grph.permutate())
-    fig_a.normalize()
-    print(fig_a.tiles)
-    print(fig_a.flipBridge(1, 0).tiles)
+    return grph.can_reach_fig_b()
+    
 
 
 
