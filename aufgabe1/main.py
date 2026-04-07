@@ -29,7 +29,7 @@ class Connection(Tile):
         self.flipped = False
             
     def __repr__(self):
-        #if self.is_bridge: return "x"
+        if self.is_bridge: return str(self.id)
         return self.type
     
     def __str__(self):
@@ -195,6 +195,7 @@ class Figure:
     def flip(self, bridge:tuple, plate:tuple) -> np.array:
         
         bridge_element:Connection = self.tiles[bridge[1], bridge[0]]
+        
         plate_element:Plate = self.tiles[plate[1], plate[0]]
         
         mirror_mode = bridge_element.type
@@ -400,9 +401,12 @@ def main(pFileName:str):
     fig_a, fig_b = read_and_parse_input_file(pFileName=pFileName)
     #fig_a.normalize()
     #print(fig_a.tiles)
-    #print(fig_a.flipBridge((4, 1), (4, 0)))
-    grph:FigureGraph = FigureGraph(fig_a, fig_b)
-    print(grph.permutate())
+    
+    #grph:FigureGraph = FigureGraph(fig_a, fig_b)
+    #print(grph.permutate())
+    fig_a.normalize()
+    print(fig_a.tiles)
+    print(fig_a.flipBridge(1, 0).tiles)
 
 
 
