@@ -54,7 +54,7 @@ class Graph:
 
         return cls(matrix, work_steps)
     
-    def shortestPath(self, pWork_steps=None, strike_node:int=None, disabled_nodes:list[int]=[]):
+    def shortestPath(self, pWork_steps=None, pStrike_node:int=None, disabled_nodes:list[int]=[]):
         matrixSize = len(self.matrix)
         startNode = matrixSize -2
         endNode = matrixSize -1
@@ -150,7 +150,7 @@ class Graph:
                 path[i] = "T"
             else:
                 path[i] = path[i] + 1
-        parsed_path = self.parse_path(path=path, work_steps=work_steps, strike_node=strike_node, disabled_nodes=disabled_nodes)
+        parsed_path = self.parse_path(path=path, work_steps=work_steps, pStrike_node=pStrike_node, disabled_nodes=disabled_nodes)
         return float(distance[target_state]), path, parsed_path[0], parsed_path[1]
         
     def shortest_substitute(self, substitute_node:int, disabled_nodes:list[int]=[]):
@@ -173,9 +173,9 @@ class Graph:
         # print(list(set(sorted(new_work_steps))))
         
         
-        return self.shortestPath(new_work_steps, strike_node=substitute_node)
+        return self.shortestPath(new_work_steps, pStrike_node=substitute_node)
     
-    def parse_path(self, path, work_steps, strike_node=None, disabled_nodes:list[int]=[]):
+    def parse_path(self, path, work_steps, pStrike_node=None, disabled_nodes:list[int]=[]):
         """
         Wandelt den Pfad in das vorgegeben Ausgabeformat um
         
@@ -194,7 +194,7 @@ class Graph:
             if n == "S" or n == "T":
                 output.append(n)
             else:
-                if n == strike_node:                   
+                if n == pStrike_node:                   
                     output.append(n)
                     if work_steps[n-1] == current_step + 1 and not strike_node_visited:
                         used_factory_nodes.append(n)
@@ -216,13 +216,13 @@ class Graph:
                         
                 visited_nodes.append(n)
                 
-        if strike_node != None:
+        if pStrike_node != None:
             strike_node_visited = False
             out2 = copy.deepcopy(output)
             output = []
             
             for el in out2:
-                if el == strike_node:
+                if el == pStrike_node:
                     strike_node_visited = True
                 
                 if strike_node_visited:
@@ -277,8 +277,9 @@ class Graph:
             if all_subs_possible: 
                 return (True, disabled_nodes)
             else:
-                disabled_nodes.append()
-                        
+                # TODO: Beenden
+                # disabled_nodes.append()
+                pass      
                     
                     
     
@@ -394,7 +395,7 @@ def main(pFileName:str):
             
     grph.display()"""
     
-    print(grph.calculate(max_time=maxTime))
+    #print(grph.calculate(max_time=maxTime))
     grph.display()
     
 
