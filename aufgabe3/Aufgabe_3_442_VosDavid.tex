@@ -54,6 +54,7 @@
 \fancyhead[C]{}
 \fancyfoot[C]{\thepage}
 
+
 \begin{document}
 	\maketitle
 	
@@ -69,7 +70,6 @@
 	Die Aufgabe legt eine Betrachtung des Straßennetzes als gewichteten, ungerichteten Graphen nahe. Dabei entsprechen die Werke (bzw. der Start und das Ziel) den Knoten und die Kanten den Straßen. 
 	\\
 	Dies würde eigentlich bedeuten, dass nun mit Dijkstras Algorithmus der kürzeste Weg zwischen S und T gefunden werden könnte. Da nun aber der Fortschritt der Herstellung der Rakete beachtet werden muss, kann man zu jedem Knoten den Fortschritt speichern (also Praktisch aus jedem Knoten einen Zustand, hier in der Form (Knoten-Nummer, Fortschritt), machen). Der Algorithmus wird also erst dann beendet, sobald T mit dem gegebenen benötigtem Fortschritt erreicht wurde.
-	\textbf{FIXME: ist das ein Automat?}
 	\begin{figure}[H]
 		\centering
 		\includegraphics[width=1\linewidth]{assets/Figure_2.jpg}
@@ -93,10 +93,121 @@
 		\end{center}
 	\end{figure}
 	Für jeden Knoten wird auch das Feld "'Fortschritt"' gespeichert. Im Beispiel lieferung01 startet der Startknoten, und dann wird für Knoten 1, 2, und 3 jeweils der Vorgänger als Zustand (S, 0) und der Fortschritt 1 gespeichert, weil ja der erste Arbeitsschritt ausgeführt wurde. Für den 1. Knoten wäre dann die Distanz 5, der Vorgänger-Zustand (S, 0) und der Fortschritt 1. Wird nun dieser Knoten 1 bearbeitet, so würde Knoten 2 nicht angepasst werden (weil sich weder der Fortschritt erhöhen, noch die Distanz verringern würde). Für Knoten 4 würde jedoch der Vorgänger (1, 1) und der Fortschritt 2 gespeichert werden, weil ja ein Arbeitsschritt ausgeführt werden würde. So geht es weiter, bis der Algorithmus bei T ist und T den Zustand 3 hätte.
+	
+	\subsection{Bestreikung}
+	Für die bestreikten Werke kann ein Trick angewendet werden: Da die Route vom Startknoten zum bestreikten Werk bereits die kürzeste bekannte ist und der Algorithmus ja deterministisch arbeitet, kann nun das bestreikte Werk einen "'Sonder-Arbeitsschritt"' bekommen. Dieser wird zwischen dem eigentlichen Arbeitsschritt des Werkes und dem nächsten Arbeitsschritt eingefügt. Dem Werk wird der Arbeitsschritt zugeordnet. 
 
+	
+	\section{Werkzeuge}
+	Der Algorithmus wurde in Python implementiert. Die Datei \verb|main.py| enthält alle Funktionen. Mit \verb|generate_all.py| können alle Beispiele 00 bis 10 erstellt werden, das Programm misst auch die Zeit.
+	\\
+	Zum besseren Arbeiten mit der Adjaszenzmatrix, welche ein 2-D-Array ist, wurde numpy benutzt. 
+	
+	\subsection{KI-Nutzung}
+	Die Funktion \verb|display| wurde mit KI erstellt. \textbf{Sie trägt aber nicht zu Lösung bei} und wurde nur während der Entwicklung zur Anzeige der Graphen verwendet, und ist eine rein visuelle Spielerei. 
 	\newpage
 	\section{Umsetzung}
+	Der Graph wird eingelesen und in einer Adjazenzmatrix gespeichert, in welcher die letzten 2 Elemente immer S und T sind. 
+	\subsection{Basis-Route}
+	Die Distanz $d$ aller Zustände wird auf unendlich gesetzt. Dann wird der Erste Zustand, welcher immer (S, 0) ist, einem Min-Heap hinzugefügt. Daraufhin läuft folgende Schleife, so lange Elemente im Heap sind.
+	\begin{enumerate}
+		\item Der erste Zustand (und somit der mit dem kürzesten Weg) wird aus dem Heap als $n$ genommen.
+		\item Sollte $n$ der Endknoten sein mit dem Endzustand, wird die Schleife sofort abgebrochen.
+		\item Für alle Nachbarknoten $v$ von $n$ wird folgendes getan:
+		\item Die Strecke $w$ ist die Distanz zwischen $v$ und $n$. Sie ergibt sich aus der Adjaszenzmatrix.
+		\item Sollte $w>0$ sein, also eine Verbindung zwischen v und n bestehen, wird gemacht:
+		\begin{enumerate}
+			\item Der neue Fortschritt $i$, welchen es beim begehen von $v$ geben würde, wird berechnet, indem geschaut wird, welches Werk $v$ ist, und sollte der Verarbeitungsschritt im Vergleich zum momentanen Fortschritt $1$ höher sein, wird $i$ um $1$ erhöht.
+			\item Die Distanz $nd$ wird wie bei einem normalen Dijkstra-Durchlauf berechnet
+			\item Aus {{i}} und $v$ wird nun ein Zustand {{s}} gebildet.
+			\item Sollte $nd<d(s)$\footnote{ $d(s)$ ist die momentane Distanz des Zustandes s} sein, wird $s$ übernommen und der Warteschlange hinzugefügt. $d(s)$ wird auf $nd$ gesetzt, und $n$ wird als aktueller Vorgänger von $v$ vermerkt.
+		\end{enumerate}
+		\item Nach dem Ende der Heap-Schleife wird der Pfad mithilfe der Vorgängerknoten wie bei einem "normalen" Dijkstra-Durchlauf rekonstruiert, sollte $d(Zielknoten)\not= \infty$ sein.
+	\end{enumerate}
+	\subsubsection{Konkreter Durchlauf}
+	Die Berechnung der Routen wurde in der \verb|shortestPath|-Funktion umgesetzt. Sie nimmt die Arbeitsschritte als \verb|pWork_steps| und das bestreikte Werk als \verb|pStrike_node| entgegen.
+	\\ \\
+	Am Anfang wird der Index von S und T in \verb|startNode| bzw. \verb|endNode| gespeichert. \textbf{Wenn hier im folgenden von "'Der Knoten xy wird gespeichert"' geredet wird, meint das, dass der jeweilige Index gespeichert wird.}
+	\\ \\
+	Dann wird die \verb|sequence| der Arbeitsschritte gebildet, welche sich aus dem Verzeichnis der Arbeitsschritte, \verb|pWork_steps|, bildet, indem \verb|pWork_steps| aufsteigend nach Größe sortiert und zum Set konvertiert wird, damit die Arbeitsschritte jeweils nur ein mal vorhanden sind. Dann wird das Set wieder in eine Liste konvertiert. Das alles passiert in einer Zeile: 
+	\begin{verbatim}
+		sequence = list(set(sorted(work_steps)))
+		m = len(sequence)
+	\end{verbatim}
+	Danach werden verschiedene Speicher initialisiert.
+	\begin{verbatim}
+		distance = {}
+		parent = {}
+	\end{verbatim}
+	Am Start-Knoten kann man gut die Struktur eines Zustandes sehen. Die Distanz eines Zustandes wird außerdem im Dictionary \verb|distance| gespeichert.
+	\begin{verbatim}
+		# ( bisherige strecke , knoten-index , fortschritt  )
+		start_node = (0.0, startNode, 0)
+		
+		# Distanz vermerken
+		start_node_state = (startNode, 0)
+		distance[start_node_state] = 0.0
+		
+		# Heap erstellen
+ 		q:list[tuple] = [start_node]
+		heapq.heapify(q)
+	\end{verbatim}
+	Außerdem wird die Funktion \begin{verbatim}get_next_index(v, current_index) -> int\end{verbatim} deklariert. Diese nimmt den Index des Aktuellen Knotens und den momentanen Fortschritt entgegen, und gibt den Fortschritt zurück, welcher durch Betreten des Knotens erreicht werden würde.
+	\\ \\
+	Der nächste Teil ist das, was in der Schleife abläuft. Es werden erst einmal grundlegende Variablen deklariert. Das Abbruchkriterium wird hier auch überprüft.
+	\begin{verbatim}
+	while len(q) > 0:
+		n = heapq.heappop(q)
+		
+		d = n[0]
+		node = n[1]
+		progress = n[2]
+		
+		
+		# Distanz ist größer als die im Speicher
+		if d > distance.get((node, progress), float("inf")):
+			continue
+		
+		# Endknoten mit korrektem Fortschritt erreicht
+		if node == endNode and progress == m:
+			break
+	\end{verbatim}
+	Jetzt werden die anliegenden Knoten überprüft. Das bedeutet, dass durch jeden Knoten in der Adjaszenzmatrix iteriert wird. Wichtig ist hier immer, zu beachten, dass nicht die Route von einem Knoten zum anderen gesucht wird, sondern die Route von einem Zustand zum nächsten. 
 	
-	Der Graph wird eingelesen und in einer Adjazenzmatrix gespeichert, in welcher die letzten 2 Elemente immer S und T sind. Dann wird der Erste Zustand, welcher immer (S, 0) ist, der Warteschlange hinzugefügt. 
+	\begin{verbatim}
+	for v in range(matrixSize): # iteriert durch alle knoten der adjaszenzmatrix
+				# w = strecke zwischen aktuellem knoten und v
+				w = self.matrix[node, v] 
+				
+				if w == 0: # keine verbindung
+						continue
+				
+				# index, wenn man zu v wechseln würde
+				new_index = get_next_index(v, progress) 
+				
+				# distanz bei begehen von v durch node
+				nd = d + w 
+				
+				# zustand: knoten und fortschritt der sequenz
+				state = (v, new_index) 
+				
+				# Route über Zustand n nach (v, new_index) ist die kürzeste, die bisher gefunden wurde
+				if nd < distance.get(state, float('inf')):
+					distance[state] = nd
+					parent[state] = (node, progress)
+					heapq.heappush(q, (nd, v, new_index))
+	\end{verbatim}
+	Am Ende ist das Dictionary \verb|parent| vorhanden, in welchem für jeden Zustand der Vorgängerzustand vermerkt ist. Daraus kann dann eine Route zurückgechnet werden. Am Ende muss aber auf den Pfad noch die Funktion \verb|parse_path| angewendet werden, um die Rückgabe Vorgabengerecht zu machen.
+	\subsection{Bestreikung}
+	Das berechnen der Alternativrouten ist nur nötig, sollte die Hauptroute auch innerhalb des Zeitlimits möglich sein. Die Berechnung einer Alternativroute wird in der Funktion \texttt{shortest\_substitute} gemacht. Dort wird der beschriebene Trick angewendet, also ein Zwischenschritt eingefügt. Es ist wichtig, in jedem Schritt zu beachten, was dieser Zwischenschritt ist, damit in der Ausgabe später kein zusätzlicher Schritt vorhanden ist.
+	
+	\section{Grenzen des Algorithmus}
+	Der Algorithmus ist nicht perfekt, da es ein Greedy-Algorithmus ist, welche am Anfang immer den kürzesten Weg nimmt. Darum kann es sein, dass ein Weg am Anfang genommen wird, welcher zwar ohne Streiks der kürzeste ist, aber mit Streiks lange Wege hat.
+	\\
+	Wenn der Algorithmus aber angibt, es sei möglich, dann liegt er damit auch immer richtig. Wenn er angibt, es sei unmöglich, liegt er damit nur manchmal richtig.
+	\newpage
+	\section{Beispiele}
+	TBD
+
 	 
 \end{document}
