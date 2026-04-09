@@ -11,5 +11,7 @@ def generate_all_examples():
         print("\n".join(output_data[0:1]))
         main.write_output_file(example_name, output_data)
         print("Fertig nach", time.time()-start, "sekunden")
+        print("Endzeit", time.asctime())
+        print()
         
 generate_all_examples()
