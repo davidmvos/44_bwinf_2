@@ -1,189 +1,435 @@
 import os, sys
 import numpy as np
 
-class CardinalDirection:
-    """
-    Modelliert die Richungen (für Verbindungen) und wird mit einem str oder int initialisiert.
-    Das funktioniert so: N/Norden/Oben = 0, E/O/Osten/Links = 1, usw.
-    """    
-    NORTH = 0
-    EAST = 1
-    SOUTH = 2
-    WEST = 3
-    def __init__(self, direction:str|int):
-        
-        
-        
-        if type(direction) == type("a"):
-        
-            self.stringDirection = direction
-            assert self.stringDirection in ["n", "o", "e", "s", "w"]
-            
-            self.direction = -1
-            match direction:
-                case "n":
-                    self.direction = 0
-                case "o":
-                    self.direction = 1
-                case "e":
-                    self.direction = 1
-                case "s":
-                    self.direction = 2
-                case "w":
-                    self.direction = 3
-            assert self.direction > -1
-            
-            
-        elif type(direction) == type(1):
-            self.direction:int = direction #type: ignore typ wird durch die elif-abfrage bereits gechecked
-            assert self.direction > -1
-            assert self.direction < 4
-            
-            self.stringDirection = "unset"
-            match direction:
-                case 0:
-                    self.stringDirection = "n"
-                case 1:
-                    self.stringDirection = "e"
-                case 2:
-                    self.stringDirection = "s"
-                case 3:
-                    self.stringDirection = "w"
-        
-        assert self.direction in [0, 1, 2, 3]
-        assert self.stringDirection in ["n", "o", "e", "s", "w"]
-        
-            
-    def __repr__(self):
-        return f"CardinalDirection({self.direction})"
-    
-    def __getitem__(self, index):
-        return self.direction
-    
-    def __eq__(self, value):
-        if isinstance(self, value):
-            return self.direction == value.direction
-        return False
-           
-               
-class Connection:
-    def __init__(self, direction:CardinalDirection|int|str, active:bool):
-        
-        if type(direction) == type(CardinalDirection(1)):
-            self.direction = direction
-        elif type(direction) == type("a") or type(direction) == type(1):
-            self.direction = CardinalDirection(direction) # type: ignore typ wird durch die elif abfrage bereits gecheckt
-        self.active = active
-    
-    def __repr__(self):
-        return f"Connection(direction={self.direction}, active={self.active})"
-    
-    def __hash__(self):
-        return hash((self.direction, self.active))
+from queue import PriorityQueue
+import copy
+from collections import deque
 
 
 class Tile:
-    def __init__(self, n: bool, e: bool, s: bool, w: bool):
-        self.connection_n = Connection(CardinalDirection.NORTH, n)
-        self.connection_e = Connection(CardinalDirection.EAST, e)
-        self.connection_s = Connection(CardinalDirection.SOUTH, s)
-        self.connection_w = Connection(CardinalDirection.WEST, w)
-    
-    def __getitem__(self, item:int):
-        connections = [self.connection_n, self.connection_e, self.connection_s, self.connection_w]
-        return connections[item]
-    
-    def __repr__(self) -> str:
-        return f"Node(n={int(self.connection_n.active)}, e={int(self.connection_e.active)}, s={int(self.connection_s.active)}, w={int(self.connection_w.active)})"
-    
-    def __hash__(self):
-        return hash((self.connection_n, self.connection_e, self.connection_s, self.connection_w))
+    def __init__(self):
+        self.type = "?"
+    def __repr__(self):
+        return "?"
+    def __str__(self):
+        return "?"
 
+class EmptyTile(Tile):
+    def __init__(self):
+        self.type = "."
+    def __repr__(self):
+        return "."
+    
+    def __str__(self):
+        return "."
+
+class Connection(Tile):
+    def __init__(self, type, id):
+        self.type = type
+        self.id = id
+        self.is_bridge = False
+        self.flipped = False
+            
+    def __repr__(self):
+        #if self.is_bridge: return str(self.id)
+        return self.type
+    
+    def __str__(self):
+        return self.type
+
+class Plate(Tile):
+    def __init__(self):
+        self.type = "o"
+    def __repr__(self):
+        return "o"
+    
+    def __str__(self):
+        return "o"
     
 class Figure:
-    def __init__(self, tiles:np.array):
+    def __init__(self, tiles:np.array, bridges:list[int]|set[int]|tuple[int], changed_plate:tuple=()):
         self.tiles = tiles
-        
-    def getAdjaszenzMatrix(self) -> np.array:
-        rows, cols = self.tiles.shape
-        
-        valid_coords = []
-        coord_map = {}
-        idx = 0
-        
-        for r in range(rows):
-            for c in range(cols):
-                if self.tiles[r, c] is not None:
-                    valid_coords.append((r, c))
-                    coord_map[(r, c)] = idx
-                    idx += 1
-                    
-        num_nodes = len(valid_coords)
-        adj_matrix = np.zeros((num_nodes, num_nodes), dtype=int)
-        
-        for i, (r, c) in enumerate(valid_coords):
-            tile = self.tiles[r, c]
+        self.bridges = list(bridges)
+        self.changed_plate = changed_plate
+
+    def _findBridge(c:tuple, tiles:np.array[Tile]):
+        x:Connection = tiles[c[1], c[0]]
+        if x.type == "-":
+            a = (c[0]+1, c[1])
+            b = (c[0]-1, c[1])
+        elif x.type == "|":
+            a = (c[0], c[1]+1)
+            b = (c[0], c[1]-1)
+        else: 
+            raise ValueError(c, "ist keine Verbindung!")
+        q = PriorityQueue()
+        q.put(a)
+        visited = []
+        while q.qsize() > 0:
+            v = q.get()
             
-            if tile.connection_n.active:
-                neighbor = (r - 1, c)
-                if neighbor in coord_map:
-                    adj_matrix[i, coord_map[neighbor]] = 1
-            
-            if tile.connection_e.active:
-                neighbor = (r, c + 1)
-                if neighbor in coord_map:
-                    adj_matrix[i, coord_map[neighbor]] = 1
-            
-            if tile.connection_s.active:
-                neighbor = (r + 1, c)
-                if neighbor in coord_map:
-                    adj_matrix[i, coord_map[neighbor]] = 1
-            
-            if tile.connection_w.active:
-                neighbor = (r, c - 1)
-                if neighbor in coord_map:
-                    adj_matrix[i, coord_map[neighbor]] = 1
-                    
-        return adj_matrix
+            up, down, left, right = (None, None, None, None)
+            try:
+                if tiles[v[1]-1, v[0]].type == "|":
+                    if tiles[v[1]-1, v[0]].id != x.id:
+                        up = (v[0], v[1]-2)
+            except IndexError:
+                up = None
+                
+            try:
+                if tiles[v[1]+1, v[0]].type == "|":
+                    if tiles[v[1]+1, v[0]].id != x.id:
+                        down = (v[0], v[1]+2)
+            except IndexError:
+                down = None
+                
+            try:
+                if tiles[v[1], v[0]-1].type == "-":
+                    if tiles[v[1], v[0]-1].id != x.id:
+                        left = (v[0]-2, v[1])
+            except IndexError:
+                left = None
+
+            try:
+                if tiles[v[1], v[0]+1].type == "-":
+                    if tiles[v[1], v[0]+1].id != x.id:
+                        right = (v[0]+2, v[1])
+            except IndexError:
+                right = None
+
+            visited.append(v)
+            for el in (up, down, left, right):
+                if el not in visited and el != None:
+                    q.put(el)
+                if el == b:
+                    return False
+                
+        return True
     
     @classmethod
     def from_input_file(cls, lines:list[str], rows:int, cols:int):
         
-        tiles = np.zeros(shape=(rows, cols), dtype=Tile)
+        tiles = np.full((rows*2-1, cols*2-1), Tile() )
+        bridges = []
         
-        for r in range(rows):
-            for c in range(cols):
-                line_index = r * 2
-                column_index = c*2
+        connections = []
                 
-                if line_index < len(lines) and  column_index < len(lines[line_index]):
-                    char = lines[line_index][column_index]
-                    
-                    if char == "o":
-                        n = r > 0 and lines[line_index - 1][column_index] == "|"
-                        e = c < cols -1 and column_index + 1 < len(lines[line_index]) and lines[line_index][column_index +1] == "-"
-                        s = r < rows - 1 and line_index + 1 < len(lines) and column_index < len(lines[line_index+1]) and lines[line_index + 1][column_index] == '|'
-                        w = c > 0 and lines[line_index][column_index - 1] == '-'
-                        
-                        node = Tile(n, e, s, w)
-                        
-                        
-                        tiles[r, c] = node
-                if tiles[r,c] == 0:
-                    tiles[r,c] = None        
+        id = 0
+        for i in range(len(lines)):
+            el = lines[i]
+            for j in range(len(el)):
+                match el[j]:
+                    case ".":
+                        tiles[i, j] = EmptyTile()
+                    case "o":
+                        tiles[i, j] = Plate()
+                    case "-":
+                        tiles[i, j] = Connection("-", id)
+                        connections.append((j, i))
+                        id += 1
+                    case "|":
+                        tiles[i, j] = Connection("|", id)
+                        connections.append((j,i))
+                        id += 1
         
-        return cls(tiles)
+        for element in connections:
+            bridge = Figure._findBridge(element, tiles)
+            tiles[element[1], element[0]].is_bridge = bridge
+            if bridge:
+                bridges.append((element, tiles[element[1], element[0]] ))
+        
+        bridges = sorted(bridges, key = lambda el: el[1].id)
+        
+        return cls(tiles=tiles, bridges=bridges)      
+    
+    @classmethod
+    def from_array(cls, arr:np.array, changed_plate:tuple=()):
+        
+        
+        tiles:np.array = Figure._normalize(copy.deepcopy(arr))
+    
+        bridges = []
+        for y in range(len(tiles)):
+            for x in range(len(tiles[y])):
+                if type(tiles[y, x]) == type(Connection("", "")) and tiles[y, x].is_bridge:
+                    bridges.append(((x, y), tiles[y, x]))
+        bridges = sorted(bridges, key = lambda el: el[1].id)
+        
+        return cls(tiles=tiles, bridges=bridges, changed_plate=changed_plate)
+    
                         
+    def normalize(self) -> None:
+        self.tiles:np.array = Figure._normalize(copy.deepcopy(self.tiles))
+    
+        self.bridges = []
+        for y in range(len(self.tiles)):
+            for x in range(len(self.tiles[y])):
+                if type(self.tiles[y, x]) == type(Connection("", "")) and self.tiles[y, x].is_bridge:
+                    self.bridges.append(((x, y), self.tiles[y, x]))
+        self.bridges = sorted(self.bridges, key = lambda el: el[1].id)
+               
+        # FIXME: Nach dem normalisieren die koordinaten der Brücken neu berechnen!
+    
+    def _normalize(arr) -> np.array:
+        
+        def slice_empty(slice_:np.array|list[Tile]) -> bool:
+            for element in slice_.flat:
+                if element.type != ".":
+                    return False
+            return True
+
+        arr = arr.copy()
+
+        while arr.shape[1] > 0 and slice_empty(arr[:, :1]):
+            arr = arr[:, 1:]
+        
+        while arr.shape[1] > 0 and slice_empty(arr[:, -1:]):
+            arr = arr[:, :-1]
+
+        while arr.shape[0] > 0 and slice_empty(arr[:1, :]):
+            arr = arr[1:, :]
+            
+        while arr.shape[0] > 0 and slice_empty(arr[-1:, :]):
+            arr = arr[:-1, :]
+        
+        return arr 
+    
+    def flip(self, bridge:tuple, plate:tuple) -> np.array:
+        
+        bridge_element:Connection = self.tiles[bridge[1], bridge[0]]
+        
+        plate_element:Plate = self.tiles[plate[1], plate[0]]
+        
+        mirror_mode = bridge_element.type
+        
+        empty_tiles = np.full(self.tiles.shape, EmptyTile())
+        
+        tiles_copy = copy.deepcopy(self.tiles)
+        
+        width = len(empty_tiles[0])
+        height = len(empty_tiles)
+        
+        x = bridge_element
+        
+        q = PriorityQueue()
+        
+        q.put(plate)
+        
+        visited = []
+        
+        while q.qsize() > 0:
+            v = q.get()
+            
+            empty_tiles[v[1], v[0]] = tiles_copy[v[1], v[0]]
+            
+            up, down, left, right = (None, None, None, None)
+            try:
+                if tiles_copy[v[1]-1, v[0]].type == "|":
+                    empty_tiles[v[1]-1, v[0]] = tiles_copy[v[1]-1, v[0]]
+                    if tiles_copy[v[1]-1, v[0]].id != x.id:
                         
+                        up = (v[0], v[1]-2)
+            except IndexError:
+                up = None
+                
+            try:
+                if tiles_copy[v[1]+1, v[0]].type == "|":
+                    empty_tiles[v[1]+1, v[0]] = tiles_copy[v[1]+1, v[0]]
+                    if tiles_copy[v[1]+1, v[0]].id != x.id:
+                        down = (v[0], v[1]+2)
+            except IndexError:
+                down = None
+                
+            try:
+                if tiles_copy[v[1], v[0]-1].type == "-":
+                    empty_tiles[v[1], v[0]-1] = tiles_copy[v[1], v[0]-1]
+                    if tiles_copy[v[1], v[0]-1].id != x.id:
+                        left = (v[0]-2, v[1])
+            except IndexError:
+                left = None
+
+            try:
+                if tiles_copy[v[1], v[0]+1].type == "-":
+                    empty_tiles[v[1], v[0]+1] = tiles_copy[v[1], v[0]+1]
+                    if tiles_copy[v[1], v[0]+1].id != x.id:
+                        right = (v[0]+2, v[1])
+            except IndexError:
+                right = None
+
+            visited.append(v)
+            
+            for element in (up, down, left, right):
+                if element != None and element not in visited:
+                    q.put(element)
+        
+        
+        empty_tiles = np.pad(empty_tiles, pad_width=((height, height), (width, width)), mode="constant", constant_values=EmptyTile())
+        tiles_copy = np.pad(copy.deepcopy(self.tiles), pad_width=((height, height), (width, width)), mode="constant", constant_values=EmptyTile())
+        
+        flip_x = bridge[0] + width
+        flip_y = bridge[1] + height
+        
+        flipped_tiles = np.full(empty_tiles.shape, Tile())
+        
+        
+        
+        # TODO: Nesting entfernen
+        # Erstellen vom geflippten Teilfigur
+        for y in range(3*height):
+            for x in range(3*width):
+                element:Tile = empty_tiles[y, x]
+                if element.type == ".":
+                    continue
+                
+                dx = (x - flip_x) * 2
+                dy = (y - flip_y) * 2
+                
+                if mirror_mode == "-": 
+                    flipped_tiles[y-dy, x] = element
+                    if tiles_copy[y-dy, x].type != "." and dy!=0 and dx!=0: # flip wird im original blockiert
+                        return copy.deepcopy(self.tiles)
+
+                else:
+                    flipped_tiles[y, x-dx] = element
                     
+                    if tiles_copy[y, x-dx].type != "." and dy!=0 and dx!=0: # flip wird im original blockiert
+                        return copy.deepcopy(self.tiles)
 
+        
+                    
+        flipped_tiles[bridge[1] + height, bridge[0] + width].flipped = not tiles_copy[bridge[1] + height, bridge[0] + width].flipped
+        
+        # Tatsächliches Flippen
+        for y in range(3*height):
+            for x in range(3*width):
+                if empty_tiles[y, x].type != ".":
+                    tiles_copy[y, x] = EmptyTile()
+                
+                if flipped_tiles[y, x].type != "?":
+                    tiles_copy[y, x] = flipped_tiles[y, x]
+        
+        
+        
+        # print(empty_tiles)
+        # print(flipped_tiles)
+        # print(tiles_copy)
+        return Figure._normalize(tiles_copy)
+    
+    def flipBridge(self, bridge_id:int, connection:int=1) -> list[Figure]:
+        assert connection == 1 or connection == 0
+        for el in self.bridges:
+            if el[1].id == bridge_id:
+                bridge_coords:tuple = el[0]
+                bridge_element:Connection = el[1]
+                
+        if bridge_element.type == "-":
+            plate_a = (bridge_coords[0]-1, bridge_coords[1])
+            plate_b = (bridge_coords[0]+1, bridge_coords[1])
+        elif bridge_element.type == "|":
+            plate_a = (bridge_coords[0], bridge_coords[1]-1)
+            plate_b = (bridge_coords[0], bridge_coords[1]+1)
+        
+        
+        
+        output = []
+        if connection == 0:
+            flip_a = self.flip(bridge=bridge_coords, plate=plate_a)
+            return Figure.from_array(flip_a, plate_a)
+        elif connection == 1:
+            flip_b = self.flip(bridge=bridge_coords, plate=plate_b)
+            return Figure.from_array(flip_b, plate_b)
+            
 
+    
+    def string_repr(self):
+        output = np.full(self.tiles.shape, "")
+        for y in range(len(self.tiles)):
+            for x in range(len(self.tiles[y])):
+                output[y][x] = self.tiles[y, x].type
+        
+        return output
+                
+
+class FigureGraph:
+    def __init__(self, base_figure:Figure, end_figure:Figure):
+        self.fig_a:Figure = base_figure
+        self.fig_a.normalize()
+        self.fig_a_bridges:list = [[el[1].id, el[1].type, False, False] for el in self.fig_a.bridges]
+        
+        self.fig_b = end_figure
+        self.fig_b.normalize()
+        
+        self.permutations:list[Figure] = [self.fig_a]
+            
+    def permutate(self):
+
+        def figure_signature(fig: Figure) -> str:
+            # Geometrische Signatur ohne Bruecken-IDs.
+            repr_array = fig.string_repr()
+            return "\n".join(
+                "".join(str(cell) for cell in row.tolist())
+                for row in repr_array
+            )
+
+        start = self.fig_a
+        self.permutations = [start]
+
+        visited: set[str] = {figure_signature(start)}
+        q = deque([start])
+
+        while q:
+            current = q.popleft()
+
+            for _, bridge in current.bridges:
+                bridge_id = bridge.id
+
+                for connection in (0, 1):
+                    candidate = current.flipBridge(bridge_id=bridge_id, connection=connection)
+                    signature = figure_signature(candidate)
+
+                    if signature in visited:
+                        continue
+
+                    visited.add(signature)
+                    self.permutations.append(candidate)
+
+                    if signature not in visited:
+                        q.append(candidate)
+                    
+        return self.permutations
+
+    def can_reach_fig_b(self) -> bool:
+        
+
+        def figure_signature(fig: Figure) -> str:
+            repr_array = fig.string_repr()
+            return "\n".join(
+                "".join(str(cell) for cell in row.tolist())
+                for row in repr_array
+            )
+
+        target_signature = figure_signature(self.fig_b)
+
+        for figure in self.permutate():
+            if figure_signature(figure) == target_signature:
+                return True
+
+        return False
 
 def main(pFileName:str):
     fig_a, fig_b = read_and_parse_input_file(pFileName=pFileName)
+    fig_a.normalize()
+    #print(fig_a.tiles)
+    #print(fig_a.flipBridge(2, 0).tiles)
     
-    print(fig_a.getAdjaszenzMatrix())
-    print(fig_b.getAdjaszenzMatrix())
+    grph:FigureGraph = FigureGraph(fig_a, fig_b)
+    for el in grph.permutate():
+        print(el.changed_plate)
+        print(el.tiles)
+        print()
+    return grph.can_reach_fig_b()
+    
+
 
 
 def read_and_parse_input_file(pFileName:str):
@@ -220,4 +466,4 @@ def read_and_parse_input_file(pFileName:str):
 
 
 if __name__ == "__main__":
-    main("transform0y")
+    main("edge_case")
