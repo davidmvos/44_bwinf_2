@@ -31,7 +31,7 @@ class Connection(Tile):
         self.flipped = False
             
     def __repr__(self):
-        if self.is_bridge: return str(self.id)
+        #if self.is_bridge: return str(self.id)
         return self.type
     
     def __str__(self):
@@ -286,20 +286,18 @@ class Figure:
                 
                 if mirror_mode == "-": 
                     flipped_tiles[y-dy, x] = element
-                    
-                    if tiles_copy[y-dy, x].type != "." and dy>0: # flip wird im original blockiert
+                    if tiles_copy[y-dy, x].type != "." and dy!=0 and dx!=0: # flip wird im original blockiert
                         return copy.deepcopy(self.tiles)
 
                 else:
                     flipped_tiles[y, x-dx] = element
                     
-                    if tiles_copy[y, x-dx].type != "." and dx>0: # flip wird im original blockiert
+                    if tiles_copy[y, x-dx].type != "." and dy!=0 and dx!=0: # flip wird im original blockiert
                         return copy.deepcopy(self.tiles)
 
         
                     
         flipped_tiles[bridge[1] + height, bridge[0] + width].flipped = not tiles_copy[bridge[1] + height, bridge[0] + width].flipped
-        
         
         # Tatsächliches Flippen
         for y in range(3*height):
@@ -309,7 +307,6 @@ class Figure:
                 
                 if flipped_tiles[y, x].type != "?":
                     tiles_copy[y, x] = flipped_tiles[y, x]
-        
         
         
         
@@ -332,13 +329,14 @@ class Figure:
             plate_a = (bridge_coords[0], bridge_coords[1]-1)
             plate_b = (bridge_coords[0], bridge_coords[1]+1)
         
-        flip_a = self.flip(bridge=bridge_coords, plate=plate_a)
-        flip_b = self.flip(bridge=bridge_coords, plate=plate_b)
+        
         
         output = []
         if connection == 0:
+            flip_a = self.flip(bridge=bridge_coords, plate=plate_a)
             return Figure.from_array(flip_a, plate_a)
         elif connection == 1:
+            flip_b = self.flip(bridge=bridge_coords, plate=plate_b)
             return Figure.from_array(flip_b, plate_b)
             
 
@@ -377,10 +375,10 @@ class FigureGraph:
         self.permutations = [start]
 
         visited: set[str] = {figure_signature(start)}
-        frontier = deque([start])
+        q = deque([start])
 
-        while frontier:
-            current = frontier.popleft()
+        while q:
+            current = q.popleft()
 
             for _, bridge in current.bridges:
                 bridge_id = bridge.id
@@ -394,11 +392,14 @@ class FigureGraph:
 
                     visited.add(signature)
                     self.permutations.append(candidate)
-                    frontier.append(candidate)
 
+                    if signature not in visited:
+                        q.append(candidate)
+                    
         return self.permutations
 
     def can_reach_fig_b(self) -> bool:
+        
 
         def figure_signature(fig: Figure) -> str:
             repr_array = fig.string_repr()
@@ -417,11 +418,15 @@ class FigureGraph:
 
 def main(pFileName:str):
     fig_a, fig_b = read_and_parse_input_file(pFileName=pFileName)
-    #fig_a.normalize()
+    fig_a.normalize()
     #print(fig_a.tiles)
+    #print(fig_a.flipBridge(2, 0).tiles)
     
     grph:FigureGraph = FigureGraph(fig_a, fig_b)
-    #print(grph.permutate())
+    for el in grph.permutate():
+        print(el.changed_plate)
+        print(el.tiles)
+        print()
     return grph.can_reach_fig_b()
     
 
@@ -461,4 +466,4 @@ def read_and_parse_input_file(pFileName:str):
 
 
 if __name__ == "__main__":
-    main("beispiel00")
+    main("edge_case")
