@@ -56,5 +56,25 @@
 
 \begin{document}
 	\maketitle
+	\newpage
+	\tableofcontents
+	\newpage
+	\section{Lösungsidee}
+	Die Aufgabe verlangt, festzustellen, ob eine Figur eine andere bilden kann, und den Weg herauszufinden, wie diese Figur dann erreicht werden kann. Darum kann die Aufgabe in zwei Teile geteilt werden: 1. Überprüfen, ob eine Figur in eine andere transformierbar ist, und 2. herausfinden, was die Schritte so einer Transformation sind.
+	\subsection{Definition von "'Drehung"'}
+	Als erstes ist es wichtig, zu definieren, was überhaupt eine "'Drehung"' ist. Eine Drehung hat immer ein Plättchen und ein Stäbchen, um welche gedreht werden. Dabei gibt es zwei Teilfiguren: Die Figur, welche sich dreht, und die Figur, welche auch nach der Drehung am gleichen Ort ist. Daraus folgt, dass das Stäbchen, um welches gedreht wird, die einzige Verbindung zwischen den beiden Teilfiguren sein darf. Solche Stäbchen werden dann "'Brücken"' genannt. Die Drehung selbst ist eine Spiegelung der gedrehten Teilfigur um die Achse, welche durch das Stäbchen und das Plättchen bestimmt ist. Es ist wichtig, dass bei der Spiegelung kein Teil des gleichbleibenden Teils überschrieben wird, weil dann eine Drehung ungültig wäre.
+	
+	\textbf{TBD: Bild zur Veranschaulichung}
+	
+	\subsection{Herausfinden, ob eine Figur aus der gegebenen entstehen kann}
+	Um herauszufinden, ob die gegebene Zielfigur aus der Ausgangsfigur entstehen kann, wird die Ausgangsfigur permutiert, bis die Zielfigur entstanden ist. Dafür werden systematisch alle Brücken mit Plättchen gedreht, bis die Zielfigur erreicht wird. Die Laufzeit ist also $\mathcal{O}(2^n*2)$, wobei $n=$\textit{Anzahl Brücken}, da jede Brücke entweder gedreht sein kann oder nicht, und weil jede Brücke zwei Plättchen hat, mit welcher sie verbunden ist. Sollten nun alle Permutationen erstellt worden sein, ohne, dass die Endfigur daraus entstanden ist, dann kann die Endfigur nicht aus der Ausgangsfigur gebildet worden sein.
+	
+	\subsection{Drehanleitung erstellen}
+	Für die Drehanleitung können die Permutationen als Zustand in einem Graphen gespeichert werden. Die Kanten sind dann die Veränderungen bzw. gedrehten Plättchen, die Ecken die verschiedenen Permutationen. 
+	
+	\textbf{TBD: Bild zur Veranschaulichung}
+	\\
+	Am Ende kann eine Breitensuche mit dem Ausgangszustand als Startzustand bis zum Endzustand gemacht werden. Dabei werden die Zustände und die Kanten notiert, um am Ende eine "'Drehanleitung"' zu erhalten.
+	
 	
 \end{document}
