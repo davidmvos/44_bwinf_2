@@ -1,0 +1,60 @@
+\documentclass[ngerman,11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{babel}
+
+\usepackage[]{fancyhdr}
+\usepackage { mathtools , amssymb , amsthm } % mathe zeugs
+\usepackage{algorithm}
+\usepackage[utf8]{inputenc}
+\usepackage[hidelinks]{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+
+
+
+
+\usepackage{textcomp}   % macht einige Unicode-Spaces renderbar
+
+% code style
+\lstset{
+	basicstyle=\ttfamily\small,
+	backgroundcolor=\color{gray!10},
+	frame=single,
+	numbers=left,
+	numberstyle=\tiny,
+	keywordstyle=\color{blue},
+	commentstyle=\color{gray},
+	stringstyle=\color{teal},
+	breaklines=true,
+	extendedchars=true,
+	tabsize=4,
+	keepspaces=true,        % <-- Das behebt dein Problem
+	showtabs=false,
+	literate=%
+	{ä}{{\"a}}1
+	{ö}{{\"o}}1
+	{ü}{{\"u}}1
+	{Ä}{{\"A}}1
+	{Ö}{{\"O}}1
+	{Ü}{{\"U}}1
+	{ß}{{\ss}}1
+}
+
+\newcommand{\teamid}{00129}
+
+\title{\textbf{\Huge{}BWINF 44.2: Aufgabe 1 - Transformers}}
+\author{\LARGE Team-ID: \LARGE\teamid \\\\
+	\LARGE Team-Name: \LARGE David Vos \\\\}
+
+\date{\today}
+
+
+\pagestyle{fancy}
+\fancyhead[L]{Team-ID: \teamid}
+\fancyhead[C]{}
+\fancyfoot[C]{\thepage}
+
+\begin{document}
+	\maketitle
+	
+\end{document}
