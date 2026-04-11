@@ -363,7 +363,6 @@ class FigureGraph:
     def permutate(self):
 
         def figure_signature(fig: Figure) -> str:
-            # Geometrische Signatur ohne Bruecken-IDs.
             repr_array = fig.string_repr()
             return "\n".join(
                 "".join(str(cell) for cell in row.tolist())
@@ -371,34 +370,48 @@ class FigureGraph:
             )
 
         start = self.fig_a
-        self.permutations = [start]
+        start_sig = figure_signature(start)
 
-        visited: set[str] = {figure_signature(start)}
+        # Adjazenzliste: {signatur: [(plaettchen_coords, ziel_signatur), ...]}
+        adjacency: dict[str, list[tuple[tuple, str]]] = {start_sig: []}
+
+        # Mapping von Signatur zu Figure
+        sig_to_figure: dict[str, Figure] = {start_sig: start}
+
         q = deque([start])
 
         while q:
             current = q.popleft()
+            current_sig = figure_signature(current)
 
             for _, bridge in current.bridges:
                 bridge_id = bridge.id
 
                 for connection in (0, 1):
                     candidate = current.flipBridge(bridge_id=bridge_id, connection=connection)
-                    signature = figure_signature(candidate)
+                    candidate_sig = figure_signature(candidate)
 
-                    if signature in visited:
+                    # Drehung blockiert -> Kante weglassen
+                    if candidate_sig == current_sig:
                         continue
 
-                    visited.add(signature)
-                    self.permutations.append(candidate)
+                    # Kante hinzufuegen
+                    plate_coords = candidate.changed_plate
+                    adjacency[current_sig].append((plate_coords, candidate_sig))
 
-                    if signature not in visited:
+                    # Neuen Zustand entdeckt
+                    if candidate_sig not in adjacency:
+                        adjacency[candidate_sig] = []
+                        sig_to_figure[candidate_sig] = candidate
                         q.append(candidate)
-                    
-        return self.permutations
+
+        self.adjacency = adjacency
+        self.sig_to_figure = sig_to_figure
+        self.permutations = list(sig_to_figure.values())
+
+        return adjacency
 
     def can_reach_fig_b(self) -> bool:
-        
 
         def figure_signature(fig: Figure) -> str:
             repr_array = fig.string_repr()
@@ -406,29 +419,162 @@ class FigureGraph:
                 "".join(str(cell) for cell in row.tolist())
                 for row in repr_array
             )
+            
+        if not self.basic_count_check():
+            False
 
-        target_signature = figure_signature(self.fig_b)
+        adjacency = self.permutate()
+        target_sig = figure_signature(self.fig_b)
 
-        for figure in self.permutate():
-            if figure_signature(figure) == target_signature:
-                return True
 
-        return False
+
+        return target_sig in adjacency.keys()
+    
+    def generate_output(self) -> any:
+        def figure_signature(fig: Figure) -> str:
+            repr_array = fig.string_repr()
+            return "\n".join(
+                "".join(str(cell) for cell in row.tolist())
+                for row in repr_array
+            )
+        
+        def mark_point(sig:str, xy:tuple):
+            sig = sig.split("\n")
+            sig = [list(el) for el in sig]
+            
+            sig[xy[1]][xy[0]] = "#"
+            
+            sig = ["".join(el) for el in sig]            
+            return "\n".join(sig)
+        
+        def get_signature_size(sig:str) -> tuple:
+            z = round((len(sig.split("\n"))+1) /2)
+            s = round((len(sig.split("\n")[0])+1) /2)
+            return (s, z)
+            
+            
+        output = []
+        
+        if not self.basic_count_check():
+            output.append("n")
+            return output
+        
+        if not self.can_reach_fig_b():
+            output.append("n")
+            return output
+
+
+
+        output.append("y")
+        output.append("")
+        
+        q: PriorityQueue = PriorityQueue()
+
+        q.put(figure_signature(self.fig_a))
+        
+        target = figure_signature(self.fig_b)
+        
+        parent:dict = {}
+        
+        parent[figure_signature(self.fig_a)] = ("Start", (0, 0))
+    
+        x = []
+        while q.qsize() > 0:
+            n = q.get()
+                        
+            for element in self.adjacency[n]:
+                q.put(element[1])
+                
+                if element[1] not in parent.keys():
+                    parent[element[1]] = (n, element[0])
+                
+                if element[1] == target:
+                    
+                    x.append((f"{get_signature_size(target)[0]} {get_signature_size(target)[1]}", target))
+                    current_element = target
+                    
+                    while current_element != figure_signature(self.fig_a):
+                        
+                        tmp = parent[current_element][0]
+                        
+                        x.append((f"{get_signature_size(tmp)[0]} {get_signature_size(tmp)[1]}", mark_point(tmp, parent[current_element][1])))
+
+                        current_element = parent[current_element][0]
+
+                    x = reversed(x)
+                    y = []
+                    for element in x:
+                        y.append(element[0])
+                        y.append(element[1])
+                        y.append("")
+                    output.extend(y)
+                    
+                    return output
+    
+    def basic_count_check(self):
+        def letter_frequency(string):
+            frequency = {}
+            for letter in string:
+                if letter in ["o", "-", "|"]:
+                    letter = letter.lower()
+                    frequency[letter] = frequency.get(letter, 0) + 1
+            return frequency
+        def figure_string(fig: Figure) -> str:
+            repr_array = fig.string_repr()
+            return "".join(
+                "".join(str(cell) for cell in row.tolist())
+                for row in repr_array
+            )
+
+        l_a = letter_frequency(figure_string(self.fig_a))
+        l_b = letter_frequency(figure_string(self.fig_b))
+        
+        
+        return l_a["o"] == l_b["o"] and l_a["|"] + l_a["-"] == l_b["|"] + l_b["-"]
+            
+                    
+                
+            
+            
+            
 
 def main(pFileName:str):
     fig_a, fig_b = read_and_parse_input_file(pFileName=pFileName)
     fig_a.normalize()
-    #print(fig_a.tiles)
-    #print(fig_a.flipBridge(2, 0).tiles)
     
     grph:FigureGraph = FigureGraph(fig_a, fig_b)
-    for el in grph.permutate():
-        print(el.changed_plate)
-        print(el.tiles)
-        print()
-    return grph.can_reach_fig_b()
+    #adjacency = grph.permutate()
     
+    output = grph.generate_output()
+    
+    for element in output:
+        print(element)
 
+    #print(grph.generate_output())
+    
+    #print(grph.basic_count_check())
+
+
+    return output[0] == "y"
+
+def test(pFileName:str):
+    fig_a, fig_b = read_and_parse_input_file(pFileName=pFileName)
+    fig_a.normalize()
+    
+    grph:FigureGraph = FigureGraph(fig_a, fig_b)
+    output = grph.generate_output()
+    
+    return output[0] == "y"
+
+    
+def formatted_output(pFileName:str):
+    fig_a, fig_b = read_and_parse_input_file(pFileName=pFileName)
+    fig_a.normalize()
+    
+    grph:FigureGraph = FigureGraph(fig_a, fig_b)
+    adjacency = grph.permutate()
+    
+    return grph.generate_output()
 
 
 def read_and_parse_input_file(pFileName:str):
@@ -465,4 +611,4 @@ def read_and_parse_input_file(pFileName:str):
 
 
 if __name__ == "__main__":
-    main("edge_case")
+    print(formatted_output("transform02"))
