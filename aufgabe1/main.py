@@ -209,7 +209,6 @@ class Figure:
         width = len(empty_tiles[0])
         height = len(empty_tiles)
         
-        x = bridge_element
         
         q = PriorityQueue()
         
@@ -226,7 +225,7 @@ class Figure:
             try:
                 if tiles_copy[v[1]-1, v[0]].type == "|":
                     empty_tiles[v[1]-1, v[0]] = tiles_copy[v[1]-1, v[0]]
-                    if tiles_copy[v[1]-1, v[0]].id != x.id:
+                    if tiles_copy[v[1]-1, v[0]].id != bridge_element.id:
                         
                         up = (v[0], v[1]-2)
             except IndexError:
@@ -235,7 +234,7 @@ class Figure:
             try:
                 if tiles_copy[v[1]+1, v[0]].type == "|":
                     empty_tiles[v[1]+1, v[0]] = tiles_copy[v[1]+1, v[0]]
-                    if tiles_copy[v[1]+1, v[0]].id != x.id:
+                    if tiles_copy[v[1]+1, v[0]].id != bridge_element.id:
                         down = (v[0], v[1]+2)
             except IndexError:
                 down = None
@@ -243,7 +242,7 @@ class Figure:
             try:
                 if tiles_copy[v[1], v[0]-1].type == "-":
                     empty_tiles[v[1], v[0]-1] = tiles_copy[v[1], v[0]-1]
-                    if tiles_copy[v[1], v[0]-1].id != x.id:
+                    if tiles_copy[v[1], v[0]-1].id != bridge_element.id:
                         left = (v[0]-2, v[1])
             except IndexError:
                 left = None
@@ -251,7 +250,7 @@ class Figure:
             try:
                 if tiles_copy[v[1], v[0]+1].type == "-":
                     empty_tiles[v[1], v[0]+1] = tiles_copy[v[1], v[0]+1]
-                    if tiles_copy[v[1], v[0]+1].id != x.id:
+                    if tiles_copy[v[1], v[0]+1].id != bridge_element.id:
                         right = (v[0]+2, v[1])
             except IndexError:
                 right = None

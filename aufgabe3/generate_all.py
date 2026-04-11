@@ -2,7 +2,7 @@ import main
 import time
 
 def generate_all_examples():
-    for i in range(0, 11):
+    for i in [10]:
         example_name = f"lieferung{str(i).zfill(2)}"
         start = time.time()
         print("> Beispiel", example_name)
