@@ -466,11 +466,10 @@ class FigureGraph:
 
 
         output.append("y")
-        output.append("")
         
-        q: PriorityQueue = PriorityQueue()
+        q = deque()
 
-        q.put(figure_signature(self.fig_a))
+        q.append(figure_signature(self.fig_a))
         
         target = figure_signature(self.fig_b)
         
@@ -479,11 +478,11 @@ class FigureGraph:
         parent[figure_signature(self.fig_a)] = ("Start", (0, 0))
     
         x = []
-        while q.qsize() > 0:
-            n = q.get()
+        while len(q) > 0:
+            n = q.popleft()
                         
             for element in self.adjacency[n]:
-                q.put(element[1])
+                q.append(element[1])
                 
                 if element[1] not in parent.keys():
                     parent[element[1]] = (n, element[0])
@@ -500,7 +499,9 @@ class FigureGraph:
                         x.append((f"{get_signature_size(tmp)[0]} {get_signature_size(tmp)[1]}", mark_point(tmp, parent[current_element][1])))
 
                         current_element = parent[current_element][0]
-
+                        
+                    output.append(f"{len(x)}")
+                    
                     x = reversed(x)
                     y = []
                     for element in x:
@@ -572,10 +573,16 @@ def formatted_output(pFileName:str):
     fig_a.normalize()
     
     grph:FigureGraph = FigureGraph(fig_a, fig_b)
-    adjacency = grph.permutate()
+    # adjacency = grph.permutate()
+    output = grph.generate_output()
+    write_output_file(pFileName=pFileName, pData=output)
+    return output
     
-    return grph.generate_output()
 
+def write_output_file(pFileName:str, pData:list[str]):
+    with open(os.path.join(os.getcwd(),"aufgabe1", "ausgabe", f"{pFileName}_out.txt"), "w") as f:
+        f.writelines("\n".join(pData))
+        f.close()
 
 def read_and_parse_input_file(pFileName:str):
     with open(os.path.join(os.getcwd(),"aufgabe1", "eingabe", f"{pFileName}.txt"), "r") as f:
@@ -611,4 +618,4 @@ def read_and_parse_input_file(pFileName:str):
 
 
 if __name__ == "__main__":
-    print(formatted_output("transform02"))
+    print(formatted_output("transform01"))
