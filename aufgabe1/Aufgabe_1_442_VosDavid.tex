@@ -77,4 +77,57 @@
 	Am Ende kann eine Breitensuche mit dem Ausgangszustand als Startzustand bis zum Endzustand gemacht werden. Dabei werden die Zustände und die Kanten notiert, um am Ende eine "'Drehanleitung"' zu erhalten.
 	
 	
+	\section{Umsetzung}
+
+	\subsection{Speichern einer Figur}
+	Die Klasse \verb|Figure| repräsentiert eine Figur. Das Attribut \verb|tiles| speichert ein 2-D-Array, welches die Figur repräsentiert. Jeder Eintrag ist ein Objekt. 
+	
+	\subsection{Tile-Klassen}
+	Die Klasse \verb|Tile| stellt die Grundlage eines Eintrags dar. Die Unterklasse \verb|EmptyTile| entspricht dem Punkt in der Eingabedatei. Die Unterklasse \verb|Plate| entspricht einem Plättchen, also einem \verb|o| in der Eingabedatei. Zuletzt entspricht die Unterklasse \verb|Connection| einer Verbindung, welche entweder eine vertikale Verbindung, also | oder eine horizontale Verbindung, also - sein kann.
+	
+	\textbf{TBD: Klassendiagramm von Tile und Kindern, Figure}
+
+	\subsection{Einlesen einer Figur}
+	Um den Überblick über die Brücken zu behalten, wird beim einlesen jedem Stäbchen eine eindeutige ID zugeordnet. Die IDs und die Positionen der Brücken werden in dem Attribut \verb|bridges| gespeichert.
+	Die Klasse hat unter anderem die Methode \verb|flip|, mit welcher sie eine Brücken-Plättchen-Kombination drehen kann, und welche ein 2-D-Array zurückgibt, wie die Figur nach der Drehung aussiet. Wenn eine Drehung nicht möglich ist, wird False zurückgegeben\footnote{Das sind zwar verschiedene Datentypen, aber Python-Magie macht es möglich}.
+	Die Klasse hat aber auch eine normalisierungs-Funktion namens \verb|normalize|, welche bewirkt, dass alle leeren Zeilen und Spalten an den Rändern gelöscht werden.
+
+	\subsection{Drehen in einer Figur}
+	Zum Drehen innerhalb einer Figur wird typischerweise die \verb|flipBridge|-Funktion aufgerufen, um eine Brücke mit einer bestimmten ID zu drehen. Das zweite Parameter kann entweder $1$ oder $0$ sein, da an jeder Brücke ja zwei Plättchen hängen. Die \verb|flipBridge|-Funktion sucht sich dann in dem Figuren-Array die Brücke mit der gegebenen ID, und gibt deren Koordinaten und die entsprechenden Koordinaten des Plättchens an die \verb|flip|-Funktion. Diese übernimmt die eigentliche Drehung. 
+	\\\\ 
+	Der eigentliche Dreh- bzw. Spiegel-Algorithmus führt eine Breitensuche auf die gegebene Teilfigur aus. Dabei darf die gegebene Brücke nicht überschritten werden. Sobald dann die Teilfigur komplett erfasst wurde, also die Warteschlange leer ist, wird das Figur-Array in der Länge und Breite verdreifacht, es werden also an allen Seiten Leere Felder hinzugefügt. 
+	
+	
+	\textbf{TBD: Abbildung zur veranschaulichung}
+	\\
+	Zuletzt wird die Teilfigur dann auf die "normale" Figur kopiert. Sollte dabei ein Element der gedrehten Figur auf ein Element kopiert werden sollen, welches ursprünglich kein leeres Element ist, wird sofort abgebrochen und \verb|False| zurückgegeben. 
+	\\\\
+	Am Ende wird das entstandene Array normalisiert und an die \verb|flipBridge|-Funktion zurückgegeben. Diese gibt dann nicht nur das Array zurück, sondern direkt eine Figur, welche das Array repräsentiert.
+
+	\subsection{Konkreter Ablauf einer Drehung}
+	Die \verb|flip|-Funktion nimmt zwei Attribute entgegen: \verb|bridge|, also die Koordinaten der Brücke, und \verb|plate|, also die Koordinaten des Plättchens, um welche gedreht werden. Die Funktion speichert dann referenzen der jeweiligen Objekte als \verb|bridge\_element| bzw. \verb|plate\_element|. Der \verb|mirror\_mode| kann entweder vertikal oder horizontal sein. Zudem wird die höhe und Breite der Original-Figur gespeichert, und eine neue, leere Figur mit dieser Höhe und Breite in \verb|empty\_tiles| erstellt. Am Anfang wird auch eine Kopie der Ausgangsfigur als \verb|tiles\_copy| erstellt.
+	\begin{verbatim}
+bridge_element:Connection = self.tiles[bridge[1], bridge[0]]
+
+plate_element:Plate = self.tiles[plate[1], plate[0]]
+
+mirror_mode = bridge_element.type
+
+empty_tiles = np.full(self.tiles.shape, EmptyTile())
+
+tiles_copy = copy.deepcopy(self.tiles)
+
+width = len(empty_tiles[0])
+height = len(empty_tiles)
+	\end{verbatim}
+	Danach beginnt der Algorithmus, der die Teilfigur erkundet. Dafür wird die Warteschlange \verb|q| erstellt und die Koordinaten des Ausgangsplättchens hinzugefügt. Danach beginnt die Warteschlangen-Schleife, welche läuft, solange noch Elemente in q sind: \begin{enumerate}
+		\item Nehme aus q das erste Element als v
+		\item Übertrage v zu \verb|empty\_tiles|
+		\item Übertrage die (eventuell vorhandenen) Nachbarstäbchen von v nach \verb|empty\_tiles|, füge dabei die Nachbarplättchen der Warteschlange hinzu, wenn diese noch nicht in jener waren
+	\end{enumerate}
+	Dadurch ist die Teilfigur, welche gedreht werden soll, am Ende in \verb|empty\_tiles| gespeichert, aber noch nicht gedreht bzw. gespiegelt. Dafür wird das Array der Ausgangsfigur, und das des gedrehten Teiles, links und rechts jeweils um die Ursprungsbreite \verb|width| und oben und unten um die Ursprungshöhe \verb|height| vergrößert, indem dort leere Zeilen bzw. Spalten eingefügt werden, damit die Figur beim drehen innerhalb des Arrays bleibt. 
+	\\\\
+	Danach wird jedes Element an der Spiegelachse, die durch das Plättchen und das Stäbchen gegeben ist, in Array der Ausgangsfigur gespiegelt. Die "alten" Positionen der gedrehten Teilfigur werden durch Leere Elemente (also Punkte) ersetzt.
+	
+	
 \end{document}
