@@ -146,7 +146,7 @@ class Figure:
     def from_array(cls, arr:np.array, changed_plate:tuple=()):
         
         
-        tiles:np.array = Figure._normalize(copy.deepcopy(arr))
+        tiles:np.array = Figure._normalize(arr)
     
         bridges = []
         for y in range(len(tiles)):
@@ -159,7 +159,7 @@ class Figure:
     
                         
     def normalize(self) -> None:
-        self.tiles:np.array = Figure._normalize(copy.deepcopy(self.tiles))
+        self.tiles:np.array = Figure._normalize(self.tiles.copy())
     
         self.bridges = []
         for y in range(len(self.tiles)):
@@ -204,7 +204,7 @@ class Figure:
         
         empty_tiles = np.full(self.tiles.shape, EmptyTile())
         
-        tiles_copy = copy.deepcopy(self.tiles)
+        tiles_copy = self.tiles.copy()
         
         width = len(empty_tiles[0])
         height = len(empty_tiles)
@@ -263,7 +263,7 @@ class Figure:
         
         
         empty_tiles = np.pad(empty_tiles, pad_width=((height, height), (width, width)), mode="constant", constant_values=EmptyTile())
-        tiles_copy = np.pad(copy.deepcopy(self.tiles), pad_width=((height, height), (width, width)), mode="constant", constant_values=EmptyTile())
+        tiles_copy = np.pad(self.tiles.copy(), pad_width=((height, height), (width, width)), mode="constant", constant_values=EmptyTile())
         
         flip_x = bridge[0] + width
         flip_y = bridge[1] + height
@@ -286,13 +286,13 @@ class Figure:
                 if mirror_mode == "-": 
                     flipped_tiles[y-dy, x] = element
                     if tiles_copy[y-dy, x].type != "." and dy!=0 and dx!=0: # flip wird im original blockiert
-                        return copy.deepcopy(self.tiles)
+                        return self.tiles.copy()
 
                 else:
                     flipped_tiles[y, x-dx] = element
                     
                     if tiles_copy[y, x-dx].type != "." and dy!=0 and dx!=0: # flip wird im original blockiert
-                        return copy.deepcopy(self.tiles)
+                        return self.tiles.copy()
 
         
                     
@@ -378,6 +378,8 @@ class FigureGraph:
         # Mapping von Signatur zu Figure
         sig_to_figure: dict[str, Figure] = {start_sig: start}
 
+        b_sig = figure_signature(self.fig_b)
+        
         q = deque([start])
 
         while q:
@@ -404,6 +406,12 @@ class FigureGraph:
                         adjacency[candidate_sig] = []
                         sig_to_figure[candidate_sig] = candidate
                         q.append(candidate)
+                    
+                    if candidate_sig == b_sig:
+                        self.adjacency = adjacency
+                        self.sig_to_figure = sig_to_figure
+                        self.permutations = list(sig_to_figure.values())
+                        return adjacency
 
         self.adjacency = adjacency
         self.sig_to_figure = sig_to_figure
@@ -618,4 +626,4 @@ def read_and_parse_input_file(pFileName:str):
 
 
 if __name__ == "__main__":
-    print(formatted_output("transform01"))
+    print(formatted_output("transform06"))
