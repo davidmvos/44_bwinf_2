@@ -10,6 +10,8 @@
 \usepackage{listings}
 \usepackage{xcolor}
 
+\usepackage{verbatim}
+
 
 
 
@@ -48,6 +50,11 @@
 	
 \date{\today}
 
+\makeatletter
+\newenvironment{verbwrap}
+{\def\@xobeysp{\ }\verbatim\rightskip=0pt plus 6em\relax}
+{\endverbatim}
+\makeatother
 
 \pagestyle{fancy}
 \fancyhead[L]{Team-ID: \teamid}
@@ -65,7 +72,7 @@
 	
 	\section{Lösungsidee}
 	Für die Aufgabe muss ein Lieferplan für Raketenteile erstellt werden, und angegeben werden, ob eine Lieferung im Zeitlimit möglich sei.
-	Für die Straßenkarte werden Knoten angegeben, die mit Straßen verbunden sind. An jedem Knoten (außer dem Start- und Endknoten) kann ein Arbeitsschritt ausgeführt werden, vorausgesetzt, dass der vorherige Arbeitsschritt bereits ausgeführt wurde.
+	Für die Straßenkate werden Knoten angegeben, die mit Straßen verbunden sind. An jedem Knoten (außer dem Start- und Endknoten) kann ein Arbeitsschritt ausgeführt werden, vorausgesetzt, dass der vorherige Arbeitsschritt bereits ausgeführt wurde.
 	\\
 	Die Aufgabe legt eine Betrachtung des Straßennetzes als gewichteten, ungerichteten Graphen nahe. Dabei entsprechen die Werke (bzw. der Start und das Ziel) den Knoten und die Kanten den Straßen. 
 	\\
@@ -92,7 +99,7 @@
 			\end{itemize}
 		\end{center}
 	\end{figure}
-	Für jeden Knoten wird auch das Feld "'Fortschritt"' gespeichert. Im Beispiel lieferung01 startet der Startknoten, und dann wird für Knoten 1, 2, und 3 jeweils der Vorgänger als Zustand (S, 0) und der Fortschritt 1 gespeichert, weil ja der erste Arbeitsschritt ausgeführt wurde. Für den 1. Knoten wäre dann die Distanz 5, der Vorgänger-Zustand (S, 0) und der Fortschritt 1. Wird nun dieser Knoten 1 bearbeitet, so würde Knoten 2 nicht angepasst werden (weil sich weder der Fortschritt erhöhen, noch die Distanz verringern würde). Für Knoten 4 würde jedoch der Vorgänger (1, 1) und der Fortschritt 2 gespeichert werden, weil ja ein Arbeitsschritt ausgeführt werden würde. So geht es weiter, bis der Algorithmus bei T ist und T den Zustand 3 hätte.
+	Für jeden Knoten wird auch das Feld "'Fortschritt"' gespeicchert. Im Beispiel lieferung01 startet der Startknoten, und dann wird für Knoten 1, 2, und 3 jeweils der Vorgänger als Zustand (S, 0) und der Fortschritt 1 gespeichert, weil ja der erste Arbeitsschritt ausgeführt wurde. Für den 1. Knoten wäre dann die Distanz 5, der Vorgänger-Zustand (S, 0) und der Fortschritt 1. Wird nun dieser Knoten 1 bearbeitet, so würde Knoten 2 nicht angepasst werden (weil sich weder der Fortschritt erhöhen, noch die Distanz verringern würde). Für Knoten 4 würde jedoch der Vorgänger (1, 1) und der Fortschritt 2 gespeichert werden, weil ja ein Arbeitsschritt ausgeführt werden würde. So geht es weiter, bis der Algorithmus bei T ist und T den Zustand 3 hätte.
 	
 	\subsection{Bestreikung}
 	Für die bestreikten Werke kann ein Trick angewendet werden: Da die Route vom Startknoten zum bestreikten Werk bereits die kürzeste bekannte ist und der Algorithmus ja deterministisch arbeitet, kann nun das bestreikte Werk einen "'Sonder-Arbeitsschritt"' bekommen. Dieser wird zwischen dem eigentlichen Arbeitsschritt des Werkes und dem nächsten Arbeitsschritt eingefügt. Dem Werk wird der Arbeitsschritt zugeordnet. 
@@ -153,7 +160,6 @@
 		heapq.heapify(q)
 	\end{verbatim}
 	Außerdem wird die Funktion \begin{verbatim}get_next_index(v, current_index) -> int\end{verbatim} deklariert. Diese nimmt den Index des Aktuellen Knotens und den momentanen Fortschritt entgegen, und gibt den Fortschritt zurück, welcher durch Betreten des Knotens erreicht werden würde.
-	\\ \\
 	Der nächste Teil ist das, was in der Schleife abläuft. Es werden erst einmal grundlegende Variablen deklariert. Das Abbruchkriterium wird hier auch überprüft.
 	\begin{verbatim}
 	while len(q) > 0:
@@ -174,7 +180,7 @@
 	\end{verbatim}
 	Jetzt werden die anliegenden Knoten überprüft. Das bedeutet, dass durch jeden Knoten in der Adjaszenzmatrix iteriert wird. Wichtig ist hier immer, zu beachten, dass nicht die Route von einem Knoten zum anderen gesucht wird, sondern die Route von einem Zustand zum nächsten. 
 	
-	\begin{verbatim}
+	\begin{verbwrap}
 	for v in range(matrixSize): # iteriert durch alle knoten der adjaszenzmatrix
 				# w = strecke zwischen aktuellem knoten und v
 				w = self.matrix[node, v] 
@@ -196,7 +202,7 @@
 					distance[state] = nd
 					parent[state] = (node, progress)
 					heapq.heappush(q, (nd, v, new_index))
-	\end{verbatim}
+	\end{verbwrap}
 	Am Ende ist das Dictionary \verb|parent| vorhanden, in welchem für jeden Zustand der Vorgängerzustand vermerkt ist. Daraus kann dann eine Route zurückgechnet werden. Am Ende muss aber auf den Pfad noch die Funktion \verb|parse_path| angewendet werden, um die Rückgabe Vorgabengerecht zu machen.
 	\subsection{Bestreikung}
 	Das berechnen der Alternativrouten ist nur nötig, sollte die Hauptroute auch innerhalb des Zeitlimits möglich sein. Die Berechnung einer Alternativroute wird in der Funktion \texttt{shortest\_substitute} gemacht. Dort wird der beschriebene Trick angewendet, also ein Zwischenschritt eingefügt. Es ist wichtig, in jedem Schritt zu beachten, was dieser Zwischenschritt ist, damit in der Ausgabe später kein zusätzlicher Schritt vorhanden ist.
@@ -207,7 +213,275 @@
 	Wenn der Algorithmus aber angibt, es sei möglich, dann liegt er damit auch immer richtig. Wenn er angibt, es sei unmöglich, liegt er damit nur manchmal richtig.
 	\newpage
 	\section{Beispiele}
-	TBD
+	\subsection{Kommentar}
+	Alle Beispiel-Ausgaben sind auch im Ausgaben-Ordner in dem gewünschten Format vorhanden. Die Beispiel-Ausgaben für Beispiel 00 bis 03 sind hier voll angegeben, und die restlichen Ausgaben sind hier gekürzt angegeben.
+	
+	\subsection{lieferung00}
+	\begin{verbatim}
+MOEGLICH
+15
 
+9
+S [3 1] [5 2] T
+11
+3 [2 1] 3 [5 2] T
+15
+5 T [4 2] T
+	\end{verbatim}
+
+	\subsection{lieferung01}
+	\begin{verbatim}
+MOEGLICH
+40
+
+26
+S [1 1] [4 2] [7 3] T
+40
+1 S [2 1] S 1 [4 2] [7 3] T
+37
+4 [5 2] [8 3] T
+38
+7 T [6 3] T
+	\end{verbatim}
+
+	\subsection{lieferung02}
+	\begin{verbatim}
+MOEGLICH
+188
+
+122
+S [1 1] S [2 2] [4 3] 2 13 7 [10 4] [7 5] 13 2 S 1 T
+138
+1 6 [5 1] [3 2] [4 3] 2 13 7 [10 4] [7 5] 13 2 S 1 T
+157
+2 13 7 5 [3 2] [4 3] 2 13 7 [10 4] [7 5] 13 2 S 1 T
+188
+4 3 5 6 12 [11 3] 9 8 [10 4] [7 5] 13 2 S 1 T
+174
+10 7 5 [6 4] 5 [7 5] 13 2 S 1 T
+122
+7 [10 4] 7 [13 5] 2 S 1 T
+	\end{verbatim}
+
+	\subsection{lieferung03}
+	\begin{verbatim}
+UNMOEGLICH
+	\end{verbatim}
+
+	\subsection{lieferung04}
+	\begin{verbatim}
+UNMOEGLICH
+	\end{verbatim}
+
+	\subsection{lieferung05}
+	\begin{verbatim}
+UNMOEGLICH
+	\end{verbatim}
+
+	\subsection{lieferung06}
+	\begin{verbatim}
+UNMOEGLICH
+	\end{verbatim}
+
+	\subsection{lieferung07}
+	Die weitere Ausgabe befindet sich in der Ausgabe-Datei im Ausgabe-Unterordner!
+	\begin{verbatim}
+MOEGLICH
+675
+	\end{verbatim}
+
+	\subsection{lieferung08}
+	Die weitere Ausgabe befindet sich in der Ausgabe-Datei im Ausgabe-Unterordner!
+	\begin{verbatim}
+MOEGLICH
+1333
+	\end{verbatim}
+
+	\subsection{lieferung09}
+	\begin{verbatim}
+MOEGLICH
+11
+
+9
+S [3 1] [5 2] T
+10
+3 [2 1] [4 2] T
+11
+5 T [4 2] T
+	\end{verbatim}	
+
+	\subsection{lieferung10}
+	Leider ist der Algorithmus von mir unoptimiert, weswegen die endgültige Ausgabe nicht fristgerecht erstellt werden konnte.
+	\begin{verbatim}
+MOEGLICH
+	\end{verbatim}	
+
+	\section{Quellcode}
+	Das ist der wesentliche Teil des Quellcodes.
+	\begin{verbwrap}
+class Graph:
+    def __init__(self, matrix:np.array, work_steps:list):
+        self.matrix = matrix
+        self.factory_work_steps = work_steps
+        
+	def shortestPath(self, pWork_steps=None, pStrike_node:int=None, disabled_nodes:list[int]=[]):
+        matrixSize = len(self.matrix)
+        startNode = matrixSize -2
+        endNode = matrixSize -1
+        
+        work_steps = None
+        
+        if pWork_steps == None:
+            work_steps = self.factory_work_steps
+        else: 
+            work_steps = pWork_steps
+        
+            
+        sequence = list(set(sorted(work_steps)))
+        
+        m = len(sequence)
+        
+        def get_next_index(v, current_index):
+            """
+            Gibt den Zustand / fortschritt an, wenn das nächste Node betreten werden würde
+            """
+            if v in disabled_nodes:
+                return current_index
+            if v < len(work_steps) and current_index < m and work_steps[v] == sequence[current_index]:
+                return current_index +1
+            return current_index
+        
+        distance = {}
+        parent = {}
+        
+        # ( bisherige strecke , aktuelles node , fortschritt bzw zustand )
+        start_node = (0.0, startNode, 0)
+        
+        start_node_state = (startNode, 0)
+        distance[start_node_state] = 0.0
+        
+        
+        q:list[tuple] = [start_node]
+        
+        heapq.heapify(q)
+        
+        
+        while len(q) > 0:
+            n = heapq.heappop(q)
+            
+            d = n[0]
+            node = n[1]
+            progress = n[2]
+            
+            
+            if d > distance.get((node, progress), float("inf")):
+                continue
+            
+            if node == endNode and progress == m:
+                break
+            
+            for v in range(matrixSize): # iteriert durch alle knoten der adjaszenzmatrix
+                w = self.matrix[node, v] # w = strecke zwischen aktuellem knoten und v
+                
+                if w == 0: # keine verbindung
+                    continue
+                
+                new_index = get_next_index(v, progress) 
+                
+                nd = d + w # distanz bei begehen von v durch node
+                
+                state = (v, new_index) # zustand: knoten und fortschritt der herstellungssequenz
+                
+                if nd < distance.get(state, float('inf')):
+                    
+                    distance[state] = nd
+                    parent[state] = (node, progress)
+                    heapq.heappush(q, (nd, v, new_index))
+
+        target_state = (endNode, m)
+        if target_state not in distance: # kommt bestenfalls nicht vor
+            print("Kein Pfad gefunden!")
+            return float('inf'), []
+        
+        # Rekonstruktion des Pfades 
+        
+        path = []
+        cur = target_state
+        while cur != start_node_state:
+            path.append(cur[0])
+            cur = parent[cur]
+        path.append(startNode)
+        path.reverse()
+        
+        for i in range(len(path)):
+            if path[i] == startNode:
+                path[i] = "S"
+            elif path[i] == endNode:
+                path[i] = "T"
+            else:
+                path[i] = path[i] + 1
+        parsed_path = self.parse_path(path=path, work_steps=work_steps, pStrike_node=pStrike_node, disabled_nodes=disabled_nodes)
+        return float(distance[target_state]), path, parsed_path[0], parsed_path[1]
+        
+    def shortest_substitute(self, substitute_node:int, disabled_nodes:list[int]=[]):
+        node_idx = substitute_node -1
+        
+        old_node_work_step = self.factory_work_steps[int(node_idx)] # Alter Arbeitsschritt der Fabrik
+        new_work_steps = []
+        # print(self.factory_work_steps)
+        for el in self.factory_work_steps:
+            if el < old_node_work_step:
+                new_work_steps.append(el)
+            else:
+                new_work_steps.append(el+1)
+        
+        new_work_steps[node_idx] = old_node_work_step
+        
+        
+        # print(self.factory_work_steps)
+        # print(new_work_steps)
+        # print(list(set(sorted(new_work_steps))))
+        
+        
+        return self.shortestPath(new_work_steps, pStrike_node=substitute_node)
+
+
+def formatted_test(pFileName:str, disabled_nodes:list=[]):
+    input_data = read_and_parse_input_file(pFileName=pFileName)
+    grph:Graph = input_data[0]
+    maxTime = int(input_data[1])
+    
+    
+    base_solution = grph.shortestPath(disabled_nodes=disabled_nodes)
+    
+    if base_solution[0] > maxTime:
+        return ["UNMOEGLICH"]
+    
+    output = ["MOEGLICH", base_solution[0], "", str(int(base_solution[0])), base_solution[2]]
+        
+    permutation_solutions = []
+    
+    for substitute_node in base_solution[3]: 
+        
+        if type(substitute_node) == type(""): continue
+
+        substitute_solution = grph.shortest_substitute(substitute_node = substitute_node, disabled_nodes = disabled_nodes)
+        
+        output.append(str(int(substitute_solution[0])))
+
+        output.append(substitute_solution[2])
+        
+        if substitute_solution[0] > output[1]: output[1] = substitute_solution[0]
+        
+        if substitute_solution[0] > maxTime:
+            return ["UNMOEGLICH"]
+        
+    
+    output.append("")
+    
+    output[1] = str(int(output[1]))
+    
+    return output
+	\end{verbwrap}
 	 
 \end{document}
