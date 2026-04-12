@@ -62,47 +62,35 @@ class Figure:
             b = (c[0], c[1]-1)
         else: 
             raise ValueError(c, "ist keine Verbindung!")
-        q = PriorityQueue()
-        q.put(a)
-        visited = []
-        while q.qsize() > 0:
-            v = q.get()
+        q = deque([a])
+        visited = {a}
+        while len(q) > 0:
+            v = q.popleft()
             
             up, down, left, right = (None, None, None, None)
-            try:
-                if tiles[v[1]-1, v[0]].type == "|":
-                    if tiles[v[1]-1, v[0]].id != x.id:
-                        up = (v[0], v[1]-2)
-            except IndexError:
-                up = None
-                
-            try:
-                if tiles[v[1]+1, v[0]].type == "|":
-                    if tiles[v[1]+1, v[0]].id != x.id:
-                        down = (v[0], v[1]+2)
-            except IndexError:
-                down = None
-                
-            try:
-                if tiles[v[1], v[0]-1].type == "-":
-                    if tiles[v[1], v[0]-1].id != x.id:
-                        left = (v[0]-2, v[1])
-            except IndexError:
-                left = None
+            
+            if v[1]-1 >= 0 and tiles[v[1]-1, v[0]].type == "|":
+                if tiles[v[1]-1, v[0]].id != x.id:
+                    up = (v[0], v[1]-2)
+            
+            if v[1]+1 < tiles.shape[0] and tiles[v[1]+1, v[0]].type == "|":
+                if tiles[v[1]+1, v[0]].id != x.id:
+                    down = (v[0], v[1]+2)
+            
+            if v[0]-1 >= 0 and tiles[v[1], v[0]-1].type == "-":
+                if tiles[v[1], v[0]-1].id != x.id:
+                    left = (v[0]-2, v[1])
 
-            try:
-                if tiles[v[1], v[0]+1].type == "-":
-                    if tiles[v[1], v[0]+1].id != x.id:
-                        right = (v[0]+2, v[1])
-            except IndexError:
-                right = None
+            if v[0]+1 < tiles.shape[1] and tiles[v[1], v[0]+1].type == "-":
+                if tiles[v[1], v[0]+1].id != x.id:
+                    right = (v[0]+2, v[1])
 
-            visited.append(v)
             for el in (up, down, left, right):
-                if el not in visited and el != None:
-                    q.put(el)
-                if el == b:
-                    return False
+                if el is not None and el not in visited:
+                    if el == b:
+                        return False
+                    visited.add(el)
+                    q.append(el)
                 
         return True
     
@@ -210,60 +198,45 @@ class Figure:
         height = len(empty_tiles)
         
         
-        q = PriorityQueue()
+        q = deque([plate])
+        visited = {plate}
         
-        q.put(plate)
-        
-        visited = []
-        
-        while q.qsize() > 0:
-            v = q.get()
+        while len(q) > 0:
+            v = q.popleft()
             
             empty_tiles[v[1], v[0]] = tiles_copy[v[1], v[0]]
             
             up, down, left, right = (None, None, None, None)
-            try:
-                if tiles_copy[v[1]-1, v[0]].type == "|":
-                    empty_tiles[v[1]-1, v[0]] = tiles_copy[v[1]-1, v[0]]
-                    if tiles_copy[v[1]-1, v[0]].id != bridge_element.id:
-                        
-                        up = (v[0], v[1]-2)
-            except IndexError:
-                up = None
-                
-            try:
-                if tiles_copy[v[1]+1, v[0]].type == "|":
-                    empty_tiles[v[1]+1, v[0]] = tiles_copy[v[1]+1, v[0]]
-                    if tiles_copy[v[1]+1, v[0]].id != bridge_element.id:
-                        down = (v[0], v[1]+2)
-            except IndexError:
-                down = None
-                
-            try:
-                if tiles_copy[v[1], v[0]-1].type == "-":
-                    empty_tiles[v[1], v[0]-1] = tiles_copy[v[1], v[0]-1]
-                    if tiles_copy[v[1], v[0]-1].id != bridge_element.id:
-                        left = (v[0]-2, v[1])
-            except IndexError:
-                left = None
-
-            try:
-                if tiles_copy[v[1], v[0]+1].type == "-":
-                    empty_tiles[v[1], v[0]+1] = tiles_copy[v[1], v[0]+1]
-                    if tiles_copy[v[1], v[0]+1].id != bridge_element.id:
-                        right = (v[0]+2, v[1])
-            except IndexError:
-                right = None
-
-            visited.append(v)
             
+            if v[1]-1 >= 0 and tiles_copy[v[1]-1, v[0]].type == "|":
+                empty_tiles[v[1]-1, v[0]] = tiles_copy[v[1]-1, v[0]]
+                if tiles_copy[v[1]-1, v[0]].id != bridge_element.id:
+                    up = (v[0], v[1]-2)
+            
+            if v[1]+1 < tiles_copy.shape[0] and tiles_copy[v[1]+1, v[0]].type == "|":
+                empty_tiles[v[1]+1, v[0]] = tiles_copy[v[1]+1, v[0]]
+                if tiles_copy[v[1]+1, v[0]].id != bridge_element.id:
+                    down = (v[0], v[1]+2)
+            
+            if v[0]-1 >= 0 and tiles_copy[v[1], v[0]-1].type == "-":
+                empty_tiles[v[1], v[0]-1] = tiles_copy[v[1], v[0]-1]
+                if tiles_copy[v[1], v[0]-1].id != bridge_element.id:
+                    left = (v[0]-2, v[1])
+
+            if v[0]+1 < tiles_copy.shape[1] and tiles_copy[v[1], v[0]+1].type == "-":
+                empty_tiles[v[1], v[0]+1] = tiles_copy[v[1], v[0]+1]
+                if tiles_copy[v[1], v[0]+1].id != bridge_element.id:
+                    right = (v[0]+2, v[1])
+
             for element in (up, down, left, right):
-                if element != None and element not in visited:
-                    q.put(element)
+                if element is not None and element not in visited:
+                    visited.add(element)
+                    q.append(element)
         
         
         empty_tiles = np.pad(empty_tiles, pad_width=((height, height), (width, width)), mode="constant", constant_values=EmptyTile())
         tiles_copy = np.pad(self.tiles.copy(), pad_width=((height, height), (width, width)), mode="constant", constant_values=EmptyTile())
+        
         
         flip_x = bridge[0] + width
         flip_y = bridge[1] + height
@@ -429,7 +402,7 @@ class FigureGraph:
             )
             
         if not self.basic_count_check():
-            False
+            return False
 
         adjacency = self.permutate()
         target_sig = figure_signature(self.fig_b)
@@ -490,10 +463,9 @@ class FigureGraph:
             n = q.popleft()
                         
             for element in self.adjacency[n]:
-                q.append(element[1])
-                
-                if element[1] not in parent.keys():
+                if element[1] not in parent:
                     parent[element[1]] = (n, element[0])
+                    q.append(element[1])
                 
                 if element[1] == target:
                     
@@ -626,4 +598,4 @@ def read_and_parse_input_file(pFileName:str):
 
 
 if __name__ == "__main__":
-    print(formatted_output("transform06"))
+    print(formatted_output("transform04"))
