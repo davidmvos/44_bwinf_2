@@ -9,7 +9,7 @@
 \usepackage[hidelinks]{hyperref}
 \usepackage{listings}
 \usepackage{xcolor}
-
+\usepackage{verbatim}
 
 
 
@@ -48,6 +48,11 @@
 
 \date{\today}
 
+\makeatletter
+\newenvironment{verbwrap}
+{\def\@xobeysp{\ }\verbatim\rightskip=0pt plus 6em\relax}
+{\endverbatim}
+\makeatother
 
 \pagestyle{fancy}
 \fancyhead[L]{Team-ID: \teamid}
@@ -63,18 +68,31 @@
 	Die Aufgabe verlangt, festzustellen, ob eine Figur eine andere bilden kann, und den Weg herauszufinden, wie diese Figur dann erreicht werden kann. Darum kann die Aufgabe in zwei Teile geteilt werden: 1. Überprüfen, ob eine Figur in eine andere transformierbar ist, und 2. herausfinden, was die Schritte so einer Transformation sind.
 	\subsection{Definition von "'Drehung"'}
 	Als erstes ist es wichtig, zu definieren, was überhaupt eine "'Drehung"' ist. Eine Drehung hat immer ein Plättchen und ein Stäbchen, um welche gedreht werden. Dabei gibt es zwei Teilfiguren: Die Figur, welche sich dreht, und die Figur, welche auch nach der Drehung am gleichen Ort ist. Daraus folgt, dass das Stäbchen, um welches gedreht wird, die einzige Verbindung zwischen den beiden Teilfiguren sein darf. Solche Stäbchen werden dann "'Brücken"' genannt. Die Drehung selbst ist eine Spiegelung der gedrehten Teilfigur um die Achse, welche durch das Stäbchen und das Plättchen bestimmt ist. Es ist wichtig, dass bei der Spiegelung kein Teil des gleichbleibenden Teils überschrieben wird, weil dann eine Drehung ungültig wäre.
-	
-	\textbf{TBD: Bild zur Veranschaulichung}
+
+	\begin{figure}[H]
+		\centering
+		\includegraphics[height=5cm]{assets/img_1.jpg}
+		\caption{Veranschaulichung einer Figur.\\ In Gelb: Die gespiegelte Teilfigur}%
+		\label{fig:example-01}%
+		\vspace{-0.5em}
+	\end{figure}
 	
 	\subsection{Herausfinden, ob eine Figur aus der gegebenen entstehen kann}
 	Um herauszufinden, ob die gegebene Zielfigur aus der Ausgangsfigur entstehen kann, wird die Ausgangsfigur permutiert, bis die Zielfigur entstanden ist. Dafür werden systematisch alle Brücken mit Plättchen gedreht, bis die Zielfigur erreicht wird. Die Laufzeit ist also $\mathcal{O}(2^n*2)$, wobei $n=$\textit{Anzahl Brücken}, da jede Brücke entweder gedreht sein kann oder nicht, und weil jede Brücke zwei Plättchen hat, mit welcher sie verbunden ist. Sollten nun alle Permutationen erstellt worden sein, ohne, dass die Endfigur daraus entstanden ist, dann kann die Endfigur nicht aus der Ausgangsfigur gebildet worden sein.
 	
 	\subsection{Drehanleitung erstellen}
 	Für die Drehanleitung können die Permutationen als Zustand in einem Graphen gespeichert werden. Die Kanten sind dann die Veränderungen bzw. gedrehten Plättchen, die Ecken die verschiedenen Permutationen. 
-	
-	\textbf{TBD: Bild zur Veranschaulichung}
-	\\
+
 	Am Ende kann eine Breitensuche mit dem Ausgangszustand als Startzustand bis zum Endzustand gemacht werden. Dabei werden die Zustände und die Kanten notiert, um am Ende eine "'Drehanleitung"' zu erhalten.
+	\begin{figure}[H]
+		\centering
+		\includegraphics[height=10cm]{assets/img_2.jpg}
+		\caption{Ein Graph der Figuren, auf den Pfeilen: Drehungen}%
+		\label{fig:example-02}%
+		\vspace{-0.5em}
+	\end{figure}
+	
+
 	
 	
 	\section{Umsetzung}
@@ -85,7 +103,13 @@
 	\subsection{Tile-Klassen}
 	Die Klasse \verb|Tile| stellt die Grundlage eines Eintrags dar. Die Unterklasse \verb|EmptyTile| entspricht dem Punkt in der Eingabedatei. Die Unterklasse \verb|Plate| entspricht einem Plättchen, also einem \verb|o| in der Eingabedatei. Zuletzt entspricht die Unterklasse \verb|Connection| einer Verbindung, welche entweder eine vertikale Verbindung, also | oder eine horizontale Verbindung, also - sein kann.
 	
-	\textbf{TBD: Klassendiagramm von Tile und Kindern, Figure}
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=1\linewidth]{assets/klassen.png}
+		\caption{Klassendiagramm des Programms}%
+		\label{fig:classes}%
+		\vspace{-0.5em}
+	\end{figure}
 
 	\subsection{Einlesen einer Figur}
 	Um den Überblick über die Brücken zu behalten, wird beim einlesen jedem Stäbchen eine eindeutige ID zugeordnet. Die IDs und die Positionen der Brücken werden in dem Attribut \verb|bridges| gespeichert.
@@ -97,15 +121,19 @@
 	\\\\ 
 	Der eigentliche Dreh- bzw. Spiegel-Algorithmus führt eine Breitensuche auf die gegebene Teilfigur aus. Dabei darf die gegebene Brücke nicht überschritten werden. Sobald dann die Teilfigur komplett erfasst wurde, also die Warteschlange leer ist, wird das Figur-Array in der Länge und Breite verdreifacht, es werden also an allen Seiten Leere Felder hinzugefügt. 
 	
-	
-	\textbf{TBD: Abbildung zur veranschaulichung}
-	\\
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=1\linewidth]{assets/img_3.jpg}
+		\caption{Array vor dem erweitern vs. Array nach dem Erweitern}%
+		\label{fig:example-03}%
+		\vspace{-0.5em}
+	\end{figure}
 	Zuletzt wird die Teilfigur dann auf die "normale" Figur kopiert. Sollte dabei ein Element der gedrehten Figur auf ein Element kopiert werden sollen, welches ursprünglich kein leeres Element ist, wird sofort abgebrochen und \verb|False| zurückgegeben. 
 	\\\\
 	Am Ende wird das entstandene Array normalisiert und an die \verb|flipBridge|-Funktion zurückgegeben. Diese gibt dann nicht nur das Array zurück, sondern direkt eine Figur, welche das Array repräsentiert.
 
 	\subsection{Konkreter Ablauf einer Drehung}
-	Die \verb|flip|-Funktion nimmt zwei Attribute entgegen: \verb|bridge|, also die Koordinaten der Brücke, und \verb|plate|, also die Koordinaten des Plättchens, um welche gedreht werden. Die Funktion speichert dann referenzen der jeweiligen Objekte als \verb|bridge\_element| bzw. \verb|plate\_element|. Der \verb|mirror\_mode| kann entweder vertikal oder horizontal sein. Zudem wird die höhe und Breite der Original-Figur gespeichert, und eine neue, leere Figur mit dieser Höhe und Breite in \verb|empty\_tiles| erstellt. Am Anfang wird auch eine Kopie der Ausgangsfigur als \verb|tiles\_copy| erstellt.
+	Die \verb|flip|-Funktion nimmt zwei Attribute entgegen: \verb|bridge|, also die Koordinaten der Brücke, und \verb|plate|, also die Koordinaten des Plättchens, um welche gedreht werden. Die Funktion speichert dann referenzen der jeweiligen Objekte als \verb|bridge_element| bzw. \verb|plate_element|. Der \verb|mirror_mode| kann entweder vertikal oder horizontal sein. Zudem wird die höhe und Breite der Original-Figur gespeichert, und eine neue, leere Figur mit dieser Höhe und Breite in \verb|empty_tiles| erstellt. Am Anfang wird auch eine Kopie der Ausgangsfigur als \verb|tiles_copy| erstellt.
 	\begin{verbatim}
 bridge_element:Connection = self.tiles[bridge[1], bridge[0]]
 
@@ -122,12 +150,482 @@ height = len(empty_tiles)
 	\end{verbatim}
 	Danach beginnt der Algorithmus, der die Teilfigur erkundet. Dafür wird die Warteschlange \verb|q| erstellt und die Koordinaten des Ausgangsplättchens hinzugefügt. Danach beginnt die Warteschlangen-Schleife, welche läuft, solange noch Elemente in q sind: \begin{enumerate}
 		\item Nehme aus q das erste Element als v
-		\item Übertrage v zu \verb|empty\_tiles|
-		\item Übertrage die (eventuell vorhandenen) Nachbarstäbchen von v nach \verb|empty\_tiles|, füge dabei die Nachbarplättchen der Warteschlange hinzu, wenn diese noch nicht in jener waren
+		\item Übertrage v zu \verb|empty_tiles|
+		\item Übertrage die (eventuell vorhandenen) Nachbarstäbchen von v nach \verb|empty_tiles|, füge dabei die Nachbarplättchen der Warteschlange hinzu, wenn diese noch nicht in jener waren
 	\end{enumerate}
-	Dadurch ist die Teilfigur, welche gedreht werden soll, am Ende in \verb|empty\_tiles| gespeichert, aber noch nicht gedreht bzw. gespiegelt. Dafür wird das Array der Ausgangsfigur, und das des gedrehten Teiles, links und rechts jeweils um die Ursprungsbreite \verb|width| und oben und unten um die Ursprungshöhe \verb|height| vergrößert, indem dort leere Zeilen bzw. Spalten eingefügt werden, damit die Figur beim drehen innerhalb des Arrays bleibt. 
+	Dadurch ist die Teilfigur, welche gedreht werden soll, am Ende in \verb|empty_tiles| gespeichert, aber noch nicht gedreht bzw. gespiegelt. Dafür wird das Array der Ausgangsfigur, und das des gedrehten Teiles, links und rechts jeweils um die Ursprungsbreite \verb|width| und oben und unten um die Ursprungshöhe \verb|height| vergrößert, indem dort leere Zeilen bzw. Spalten eingefügt werden, damit die Figur beim drehen innerhalb des Arrays bleibt. 
 	\\\\
-	Danach wird jedes Element an der Spiegelachse, die durch das Plättchen und das Stäbchen gegeben ist, in Array der Ausgangsfigur gespiegelt. Die "alten" Positionen der gedrehten Teilfigur werden durch Leere Elemente (also Punkte) ersetzt.
+	Danach wird jedes Element an der Spiegelachse, die durch das Plättchen und das Stäbchen gegeben ist, in Array der Ausgangsfigur gespiegelt. Die "alten" Positionen der gedrehten Teilfigur werden durch Leere Elemente (also Punkte) ersetzt. 
+	\subsection{Erstellen des Graphen}
+	Alle Permutationen werden zu einem Graphen hinzugefügt, welcher als Adjaszenz-Dictionary gespeichert wird. Am Ende wird mithilfe einer Breitensuche die "'Drehanleitung"' gesucht. Da in den \verb|Figure|-Objekten auch immer das geänderte Plättchen mit drinsteht, kann die Ausgabe recht leicht erstellt werden.
+	
+	\section{Probleme durch NP-Schwere}
+	Die Implementation des Algorithmus ist sehr langsam, weswegen die größeren Beispiele nicht fristgerecht berechnet werden konnten. Das liegt daran, dass im worst-case $2^n$ Permutationen berechnet werden müssen (mit n = Anzahl der Brücken), das sind \verb|1298074214633706907132624082305024| permutationen bei transform06.
+	\\ \\
+	Das ist darauf zurückzuführen, dass dieses Problem wahrscheinlich NP-Schwer ist. Das kommt wahrscheinlich daher, dass eine Drehung nur dann möglich ist, wenn sie nicht durch einen anderen Teil der Figur versperrt ist, also gegebenenfalls erst zu einem späteren Zeitpunkt. Das macht das systematische Durchprobieren aller möglichen Kombinationen sehr ineffizient. Ein Beweis der NP-Schwere übersteigt meine Fähigkeiten, aber ich denke, dass man dieses Problem auf das SAT-Problem reduzieren könnte, weil ja jede Brücke eine Art Variable ist, und die Endverbindung, die gesucht wird, könnte man als logische Formel ansehen, die man erreichen will.
+	
+	\section{Beispiele}
+	
+	\subsection{Information zu fehlenden Beispielen}
+	
+	Da das Problem, wie bereits geschildert, eventuell NP-Schwer ist, und der Algorithmus einfach sehr langsam ist, war ich nicht in der Lage, alle Beispiele zu generieren.
+	
+	\subsection{transform0y}
+	
+	\begin{verbatim}
+y
+
+3 2
+..#-o
+..|..
+o-o-o
+
+3 2
+o-o..
+..|..
+o-o-o
+	\end{verbatim}
+	
+	\subsection{transform01}
+	\begin{verbatim}
+n
+	\end{verbatim}
+	
+	\subsection{transform02}
+	\begin{verbatim}
+y
+4
+6 3
+..#-o......
+..|.|......
+o.o.o-o-o-o
+|...|......
+o-o-o......
+
+6 4
+..o........
+..|........
+..o-o......
+....|......
+o...o-o-o-o
+|...|......
+#-o-o......
+
+6 4
+........o..
+........|..
+......o-o..
+......|....
+o-o-o-o...o
+......|...|
+......o-o-#
+
+6 5
+........o..
+........|..
+......o-o..
+......|....
+o-o-o-o....
+......|....
+......o-o-o
+..........|
+..........o	
+	\end{verbatim}	
+	
+	\subsection{transform03}
+	\begin{verbatim}
+n
+	\end{verbatim}
+	
+	\subsection{transform04}
+	\begin{verbatim}
+n
+	\end{verbatim}
+	
+	\subsection{transform05}
+	\begin{verbatim}
+n
+	\end{verbatim}
+	
+	\subsection{transform10}
+	\begin{verbatim}
+y
+3
+5 2
+o...#-o..
+|...|.|..
+o-o-o.o-o
+
+5 3
+o-o-#....
+|...|....
+o...o-o..
+......|..
+......o-o
+
+3 3
+o-o-o
+|...|
+o-o.o
+..|..
+..o-o
+
+	\end{verbatim}
+	
+	\subsection{transform11}
+	
+	\begin{verbatim}
+y
+5
+7 7
+..........o..
+..........|..
+..........o-#
+............|
+......o-o-o-o
+......|......
+....o.o......
+....|.|......
+....o-o......
+....|.|......
+o-o-o-o......
+|............
+o............
+
+8 7
+..............o
+..............|
+............#-o
+............|..
+......o-o-o-o..
+......|........
+....o.o........
+....|.|........
+....o-o........
+....|.|........
+o-o-o-o........
+|..............
+o..............
+
+8 6
+o..............
+|..............
+o-o-o-o........
+....|.|........
+....o-o........
+....|.|........
+....o.o........
+......|........
+......o-#-o-o.o
+............|.|
+............o-o
+
+8 5
+o..............
+|..............
+o-o-o-o........
+....|.|........
+....o-o........
+....|.|........
+....o.#.....o-o
+......|.....|.|
+......o-o-o-o.o
+
+5 5
+......o..
+......|..
+o-o-o-o..
+|.|......
+o-o......
+|.|......
+o.o...o-o
+|.....|.|
+o-o-o-o.o
+
+	\end{verbatim}
+	
+	\section{Quellcode}
+	Das ist der wesentliche Teil des Quellcodes
+
+	\subsection{Drehen einer Plättchin-Stäbchen-Kombination}
+	\begin{verbwrap}
+def flip(self, bridge:tuple, plate:tuple) -> np.array:
+	
+	bridge_element:Connection = self.tiles[bridge[1], bridge[0]]
+	plate_element:Plate = self.tiles[plate[1], plate[0]]
+	mirror_mode = bridge_element.type
+	
+	empty_tiles = np.full(self.tiles.shape, EmptyTile())
+	tiles_copy = self.tiles.copy()
+	
+	width = len(empty_tiles[0])
+	height = len(empty_tiles)
+	
+	q = deque([plate])
+	visited = {plate}
+	
+	flip_coords = set([])
+	
+	while len(q) > 0:
+		v = q.popleft()
+		
+		empty_tiles[v[1], v[0]] = tiles_copy[v[1], v[0]]
+		
+		up, down, left, right = (None, None, None, None)
+		
+		flip_coords.add(v)
+		
+		if v[1]-1 >= 0 and tiles_copy[v[1]-1, v[0]].type == "|":
+			empty_tiles[v[1]-1, v[0]] = tiles_copy[v[1]-1, v[0]]
+			if tiles_copy[v[1]-1, v[0]].id != bridge_element.id:
+				flip_coords.add((v[0], v[1]-1))
+				up = (v[0], v[1]-2)
+		
+		if v[1]+1 < tiles_copy.shape[0] and tiles_copy[v[1]+1, v[0]].type == "|":
+			empty_tiles[v[1]+1, v[0]] = tiles_copy[v[1]+1, v[0]]
+			if tiles_copy[v[1]+1, v[0]].id != bridge_element.id:
+				flip_coords.add((v[0], v[1]+1))
+				down = (v[0], v[1]+2)
+		
+		if v[0]-1 >= 0 and tiles_copy[v[1], v[0]-1].type == "-":
+			empty_tiles[v[1], v[0]-1] = tiles_copy[v[1], v[0]-1]
+			if tiles_copy[v[1], v[0]-1].id != bridge_element.id:
+				flip_coords.add((v[0]-1, v[1]))
+				left = (v[0]-2, v[1])
+
+		if v[0]+1 < tiles_copy.shape[1] and tiles_copy[v[1], v[0]+1].type == "-":
+			empty_tiles[v[1], v[0]+1] = tiles_copy[v[1], v[0]+1]
+			if tiles_copy[v[1], v[0]+1].id != bridge_element.id:
+				flip_coords.add((v[0]+1, v[1]))
+				right = (v[0]+2, v[1])
+
+		for element in (up, down, left, right):
+			if element is not None and element not in visited:
+				visited.add(element)
+				q.append(element)
+				flip_coords.add(element)
+	
+	
+	empty_tiles = np.pad(empty_tiles, pad_width=((height, height), (width, width)), mode="constant", constant_values=EmptyTile())
+	tiles_copy = np.pad(self.tiles.copy(), pad_width=((height, height), (width, width)), mode="constant", constant_values=EmptyTile())
+	
+	
+	flip_x = bridge[0] + width
+	flip_y = bridge[1] + height
+	
+	flipped_tiles = np.full(empty_tiles.shape, Tile())
+	
+	flip_coords_2 = set([])
+	for el in flip_coords:
+		x = el[0] + width
+		y = el[1] + height
+		
+		element:Tile = empty_tiles[y, x]
+		if element.type == ".":
+			continue
+		
+		dx = (x - flip_x) * 2
+		dy = (y - flip_y) * 2
+		
+		if mirror_mode == "-": 
+			flipped_tiles[y-dy, x] = element
+			flip_coords_2.add((x, y-dy))
+			if tiles_copy[y-dy, x].type != "." and dy!=0 and dx!=0: # flip wird im original blockiert
+				return self.tiles.copy()
+
+		else:
+			flipped_tiles[y, x-dx] = element
+			flip_coords_2.add((x-dx, y))
+
+			if tiles_copy[y, x-dx].type != "." and dy!=0 and dx!=0: # flip wird im original blockiert
+				return self.tiles.copy()
+	
+	flipped_tiles[bridge[1]+height, bridge[0]+width] = bridge_element
+	
+						
+	flipped_tiles[bridge[1] + height, bridge[0] + width].flipped = not tiles_copy[bridge[1] + height, bridge[0] + width].flipped
+	
+	flip_coords = [(el[0] + width, el[1] + height) for el in list(flip_coords)]
+	flip_coords.extend(list(flip_coords_2))
+	flip_coords = set(flip_coords)
+	
+	
+	for el in flip_coords:
+		x = el[0]
+		y = el[1]
+		
+		if empty_tiles[y, x].type != ".":
+			tiles_copy[y, x] = EmptyTile()
+		
+		if flipped_tiles[y, x].type != "?":
+			tiles_copy[y, x] = flipped_tiles[y, x]
+	
+	return Figure._normalize(tiles_copy)
+	\end{verbwrap}
+
+	\subsection{Permutieren und erstellen des Baumes}
+	\begin{verbwrap}
+def permutate(self):
+
+	def figure_signature(fig: Figure) -> str:
+		repr_array = fig.string_repr()
+		return "\n".join(
+			"".join(str(cell) for cell in row.tolist())
+			for row in repr_array
+		)
+
+	start = self.fig_a
+	start_sig = figure_signature(start)
+
+	# Adjazenzliste: {signatur: [(plaettchen_coords, ziel_signatur), ...]}
+	adjacency: dict[str, list[tuple[tuple, str]]] = {start_sig: []}
+
+	# Mapping von Signatur zu Figure
+	sig_to_figure: dict[str, Figure] = {start_sig: start}
+
+	b_sig = figure_signature(self.fig_b)
+	
+	q = deque([start])
+
+	while q:
+		current = q.popleft()
+		current_sig = figure_signature(current)
+
+		for _, bridge in current.bridges:
+			bridge_id = bridge.id
+
+			for connection in (0, 1):
+				candidate = current.flipBridge(bridge_id=bridge_id, connection=connection)
+				candidate_sig = figure_signature(candidate)
+
+				# Drehung blockiert -> Kante weglassen
+				if candidate_sig == current_sig:
+					continue
+
+				# Kante hinzufuegen
+				plate_coords = candidate.changed_plate
+				adjacency[current_sig].append((plate_coords, candidate_sig))
+
+				# Neuen Zustand entdeckt
+				if candidate_sig not in adjacency:
+					adjacency[candidate_sig] = []
+					sig_to_figure[candidate_sig] = candidate
+					q.append(candidate)
+				
+				if candidate_sig == b_sig:
+					self.adjacency = adjacency
+					self.sig_to_figure = sig_to_figure
+					self.permutations = list(sig_to_figure.values())
+					return adjacency
+
+	self.adjacency = adjacency
+	self.sig_to_figure = sig_to_figure
+	self.permutations = list(sig_to_figure.values())
+
+	return adjacency
+
+def can_reach_fig_b(self) -> bool:
+
+	def figure_signature(fig: Figure) -> str:
+		repr_array = fig.string_repr()
+		return "\n".join(
+			"".join(str(cell) for cell in row.tolist())
+			for row in repr_array
+		)
+		
+	if not self.basic_count_check():
+		return False
+
+	adjacency = self.permutate()
+	target_sig = figure_signature(self.fig_b)
+
+
+
+	return target_sig in adjacency.keys()
+	
+def generate_output(self) -> any:
+	def figure_signature(fig: Figure) -> str:
+		repr_array = fig.string_repr()
+		return "\n".join(
+			"".join(str(cell) for cell in row.tolist())
+			for row in repr_array
+		)
+	
+	def mark_point(sig:str, xy:tuple):
+		sig = sig.split("\n")
+		sig = [list(el) for el in sig]
+		
+		sig[xy[1]][xy[0]] = "#"
+		
+		sig = ["".join(el) for el in sig]            
+		return "\n".join(sig)
+	
+	def get_signature_size(sig:str) -> tuple:
+		z = round((len(sig.split("\n"))+1) /2)
+		s = round((len(sig.split("\n")[0])+1) /2)
+		return (s, z)
+		
+		
+	output = []
+	
+	if not self.basic_count_check():
+		output.append("n")
+		return output
+	
+	if not self.can_reach_fig_b():
+		output.append("n")
+		return output
+
+
+
+	output.append("y")
+	
+	q = deque()
+
+	q.append(figure_signature(self.fig_a))
+	
+	target = figure_signature(self.fig_b)
+	
+	parent:dict = {}
+	
+	parent[figure_signature(self.fig_a)] = ("Start", (0, 0))
+
+	x = []
+	while len(q) > 0:
+		n = q.popleft()
+					
+		for element in self.adjacency[n]:
+			if element[1] not in parent:
+				parent[element[1]] = (n, element[0])
+				q.append(element[1])
+			
+			if element[1] == target:
+				
+				x.append((f"{get_signature_size(target)[0]} {get_signature_size(target)[1]}", target))
+				current_element = target
+				
+				while current_element != figure_signature(self.fig_a):
+					
+					tmp = parent[current_element][0]
+					
+					x.append((f"{get_signature_size(tmp)[0]} {get_signature_size(tmp)[1]}", mark_point(tmp, parent[current_element][1])))
+
+					current_element = parent[current_element][0]
+					
+				output.append(f"{len(x)}")
+				
+				x = reversed(x)
+				y = []
+				for element in x:
+					y.append(element[0])
+					y.append(element[1])
+					y.append("")
+				output.extend(y)
+				
+				return output
+	\end{verbwrap}
+	
+	
 	
 	
 \end{document}
