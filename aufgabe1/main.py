@@ -201,6 +201,8 @@ class Figure:
         q = deque([plate])
         visited = {plate}
         
+        flip_coords = set([])
+        
         while len(q) > 0:
             v = q.popleft()
             
@@ -208,30 +210,37 @@ class Figure:
             
             up, down, left, right = (None, None, None, None)
             
+            flip_coords.add(v)
+            
             if v[1]-1 >= 0 and tiles_copy[v[1]-1, v[0]].type == "|":
                 empty_tiles[v[1]-1, v[0]] = tiles_copy[v[1]-1, v[0]]
                 if tiles_copy[v[1]-1, v[0]].id != bridge_element.id:
+                    flip_coords.add((v[0], v[1]-1))
                     up = (v[0], v[1]-2)
             
             if v[1]+1 < tiles_copy.shape[0] and tiles_copy[v[1]+1, v[0]].type == "|":
                 empty_tiles[v[1]+1, v[0]] = tiles_copy[v[1]+1, v[0]]
                 if tiles_copy[v[1]+1, v[0]].id != bridge_element.id:
+                    flip_coords.add((v[0], v[1]+1))
                     down = (v[0], v[1]+2)
             
             if v[0]-1 >= 0 and tiles_copy[v[1], v[0]-1].type == "-":
                 empty_tiles[v[1], v[0]-1] = tiles_copy[v[1], v[0]-1]
                 if tiles_copy[v[1], v[0]-1].id != bridge_element.id:
+                    flip_coords.add((v[0]-1, v[1]))
                     left = (v[0]-2, v[1])
 
             if v[0]+1 < tiles_copy.shape[1] and tiles_copy[v[1], v[0]+1].type == "-":
                 empty_tiles[v[1], v[0]+1] = tiles_copy[v[1], v[0]+1]
                 if tiles_copy[v[1], v[0]+1].id != bridge_element.id:
+                    flip_coords.add((v[0]+1, v[1]))
                     right = (v[0]+2, v[1])
 
             for element in (up, down, left, right):
                 if element is not None and element not in visited:
                     visited.add(element)
                     q.append(element)
+                    flip_coords.add(element)
         
         
         empty_tiles = np.pad(empty_tiles, pad_width=((height, height), (width, width)), mode="constant", constant_values=EmptyTile())
@@ -243,8 +252,7 @@ class Figure:
         
         flipped_tiles = np.full(empty_tiles.shape, Tile())
         
-        
-        
+        """
         # TODO: Nesting entfernen
         # Erstellen vom geflippten Teilfigur
         for y in range(3*height):
@@ -266,11 +274,43 @@ class Figure:
                     
                     if tiles_copy[y, x-dx].type != "." and dy!=0 and dx!=0: # flip wird im original blockiert
                         return self.tiles.copy()
-
+        """
         
-                    
+        flip_coords_2 = set([])
+        for el in flip_coords:
+            x = el[0] + width
+            y = el[1] + height
+            
+            element:Tile = empty_tiles[y, x]
+            if element.type == ".":
+                continue
+            
+            dx = (x - flip_x) * 2
+            dy = (y - flip_y) * 2
+            
+            if mirror_mode == "-": 
+                flipped_tiles[y-dy, x] = element
+                flip_coords_2.add((x, y-dy))
+                if tiles_copy[y-dy, x].type != "." and dy!=0 and dx!=0: # flip wird im original blockiert
+                    return self.tiles.copy()
+
+            else:
+                flipped_tiles[y, x-dx] = element
+                flip_coords_2.add((x-dx, y))
+
+                if tiles_copy[y, x-dx].type != "." and dy!=0 and dx!=0: # flip wird im original blockiert
+                    return self.tiles.copy()
+        
+        flipped_tiles[bridge[1]+height, bridge[0]+width] = bridge_element
+        
+                             
         flipped_tiles[bridge[1] + height, bridge[0] + width].flipped = not tiles_copy[bridge[1] + height, bridge[0] + width].flipped
         
+        flip_coords = [(el[0] + width, el[1] + height) for el in list(flip_coords)]
+        flip_coords.extend(list(flip_coords_2))
+        flip_coords = set(flip_coords)
+        
+        """
         # Tatsächliches Flippen
         for y in range(3*height):
             for x in range(3*width):
@@ -279,8 +319,17 @@ class Figure:
                 
                 if flipped_tiles[y, x].type != "?":
                     tiles_copy[y, x] = flipped_tiles[y, x]
+        """
         
-        
+        for el in flip_coords:
+            x = el[0]
+            y = el[1]
+            
+            if empty_tiles[y, x].type != ".":
+                tiles_copy[y, x] = EmptyTile()
+            
+            if flipped_tiles[y, x].type != "?":
+                tiles_copy[y, x] = flipped_tiles[y, x]
         
         # print(empty_tiles)
         # print(flipped_tiles)
@@ -598,4 +647,4 @@ def read_and_parse_input_file(pFileName:str):
 
 
 if __name__ == "__main__":
-    print(formatted_output("transform04"))
+    print(formatted_output("beispiel00"))
