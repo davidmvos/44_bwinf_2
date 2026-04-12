@@ -81,7 +81,7 @@
 	Um herauszufinden, ob die gegebene Zielfigur aus der Ausgangsfigur entstehen kann, wird die Ausgangsfigur permutiert, bis die Zielfigur entstanden ist. Dafür werden systematisch alle Brücken mit Plättchen gedreht, bis die Zielfigur erreicht wird. Die Laufzeit ist also $\mathcal{O}(2^n*2)$, wobei $n=$\textit{Anzahl Brücken}, da jede Brücke entweder gedreht sein kann oder nicht, und weil jede Brücke zwei Plättchen hat, mit welcher sie verbunden ist. Sollten nun alle Permutationen erstellt worden sein, ohne, dass die Endfigur daraus entstanden ist, dann kann die Endfigur nicht aus der Ausgangsfigur gebildet worden sein.
 	
 	\subsection{Drehanleitung erstellen}
-	Für die Drehanleitung können die Permutationen als Zustand in einem Graphen gespeichert werden. Die Kanten sind dann die Veränderungen bzw. gedrehten Plättchen, die Ecken die verschiedenen Permutationen. 
+	Für die Drehanleitung können die Permutationen als Zustaand in einem Graphen gespeichert werden. Die Kanten sind dann die Veränderungen bzw. gedrehten Plättchen, die Ecken die verschiedenen Permutationen. 
 
 	Am Ende kann eine Breitensuche mit dem Ausgangszustand als Startzustand bis zum Endzustand gemacht werden. Dabei werden die Zustände und die Kanten notiert, um am Ende eine "'Drehanleitung"' zu erhalten.
 	\begin{figure}[H]
@@ -113,7 +113,7 @@
 
 	\subsection{Einlesen einer Figur}
 	Um den Überblick über die Brücken zu behalten, wird beim einlesen jedem Stäbchen eine eindeutige ID zugeordnet. Die IDs und die Positionen der Brücken werden in dem Attribut \verb|bridges| gespeichert.
-	Die Klasse hat unter anderem die Methode \verb|flip|, mit welcher sie eine Brücken-Plättchen-Kombination drehen kann, und welche ein 2-D-Array zurückgibt, wie die Figur nach der Drehung aussiet. Wenn eine Drehung nicht möglich ist, wird False zurückgegeben\footnote{Das sind zwar verschiedene Datentypen, aber Python-Magie macht es möglich}.
+	Die Klasse hat unter anderem die Methode \verb|flip|, mit welcher sie eine Brücken-Plättchen-Kombination drehen kann, und welche ein 2-D-Array zurückgibt, wie die Figur nach der Drehung aussieht. Wenn eine Drehung nicht möglich ist, wird False zurückgegeben\footnote{Das sind zwar verschiedene Datentypen, aber Python-Magie macht es möglich}.
 	Die Klasse hat aber auch eine normalisierungs-Funktion namens \verb|normalize|, welche bewirkt, dass alle leeren Zeilen und Spalten an den Rändern gelöscht werden.
 
 	\subsection{Drehen in einer Figur}
@@ -124,7 +124,7 @@
 	\begin{figure}[H]
 		\centering
 		\includegraphics[width=1\linewidth]{assets/img_3.jpg}
-		\caption{Array vor dem erweitern vs. Array nach dem Erweitern}%
+		\caption{Array vor dem Erweitern vs. Array nach dem Erweitern}%
 		\label{fig:example-03}%
 		\vspace{-0.5em}
 	\end{figure}
@@ -345,9 +345,9 @@ o-o-o-o.o
 	\end{verbatim}
 	
 	\section{Quellcode}
-	Das ist der wesentliche Teil des Quellcodes
+	Das ist der wesentlicge Teil des Quellcodes
 
-	\subsection{Drehen einer Plättchin-Stäbchen-Kombination}
+	\subsection{Drehen einer Plättchen-Stäbchen-Kombination}
 	\begin{verbwrap}
 def flip(self, bridge:tuple, plate:tuple) -> np.array:
 	
