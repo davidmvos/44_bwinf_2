@@ -185,18 +185,14 @@ class Figure:
     def flip(self, bridge:tuple, plate:tuple) -> np.array:
         
         bridge_element:Connection = self.tiles[bridge[1], bridge[0]]
-        
         plate_element:Plate = self.tiles[plate[1], plate[0]]
-        
         mirror_mode = bridge_element.type
         
         empty_tiles = np.full(self.tiles.shape, EmptyTile())
-        
         tiles_copy = self.tiles.copy()
         
         width = len(empty_tiles[0])
         height = len(empty_tiles)
-        
         
         q = deque([plate])
         visited = {plate}
@@ -252,30 +248,6 @@ class Figure:
         
         flipped_tiles = np.full(empty_tiles.shape, Tile())
         
-        """
-        # TODO: Nesting entfernen
-        # Erstellen vom geflippten Teilfigur
-        for y in range(3*height):
-            for x in range(3*width):
-                element:Tile = empty_tiles[y, x]
-                if element.type == ".":
-                    continue
-                
-                dx = (x - flip_x) * 2
-                dy = (y - flip_y) * 2
-                
-                if mirror_mode == "-": 
-                    flipped_tiles[y-dy, x] = element
-                    if tiles_copy[y-dy, x].type != "." and dy!=0 and dx!=0: # flip wird im original blockiert
-                        return self.tiles.copy()
-
-                else:
-                    flipped_tiles[y, x-dx] = element
-                    
-                    if tiles_copy[y, x-dx].type != "." and dy!=0 and dx!=0: # flip wird im original blockiert
-                        return self.tiles.copy()
-        """
-        
         flip_coords_2 = set([])
         for el in flip_coords:
             x = el[0] + width
@@ -310,16 +282,6 @@ class Figure:
         flip_coords.extend(list(flip_coords_2))
         flip_coords = set(flip_coords)
         
-        """
-        # Tatsächliches Flippen
-        for y in range(3*height):
-            for x in range(3*width):
-                if empty_tiles[y, x].type != ".":
-                    tiles_copy[y, x] = EmptyTile()
-                
-                if flipped_tiles[y, x].type != "?":
-                    tiles_copy[y, x] = flipped_tiles[y, x]
-        """
         
         for el in flip_coords:
             x = el[0]
@@ -331,12 +293,9 @@ class Figure:
             if flipped_tiles[y, x].type != "?":
                 tiles_copy[y, x] = flipped_tiles[y, x]
         
-        # print(empty_tiles)
-        # print(flipped_tiles)
-        # print(tiles_copy)
         return Figure._normalize(tiles_copy)
     
-    def flipBridge(self, bridge_id:int, connection:int=1) -> list[Figure]:
+    def flipBridge(self, bridge_id:int, connection:int=1) -> Figure:
         assert connection == 1 or connection == 0
         for el in self.bridges:
             if el[1].id == bridge_id:
